@@ -27,6 +27,7 @@ var css=".rf-ov{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);d
 ".rf-tog{appearance:none;-webkit-appearance:none;width:48px;height:28px;border-radius:14px;background:#444;position:relative;cursor:pointer;flex:none}.rf-tog:checked{background:#FFC700}"+
 ".rf-tog:after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}.rf-tog:checked:after{left:23px;background:#000}"+
 ".rf-tip{background:#BF3404;color:#fff;border-radius:14px;padding:12px 14px;margin:6px 0 12px;font-size:14px;line-height:1.4}.rf-tip b{color:#FFC700}"+
+"@media(max-width:640px){body.rf-has-bell{padding-bottom:calc(84px + env(safe-area-inset-bottom))}body.rf-has-bell::after{content:\"\";position:fixed;left:0;right:0;bottom:0;height:calc(76px + env(safe-area-inset-bottom));background:var(--color-cream,#fff7e8);border-top:1px solid rgba(0,0,0,.08);z-index:8999}}"+
 ".rf-bell{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:9000;width:52px;height:52px;border-radius:50%;border:2px solid #000;background:#FFC700;color:#000;font-size:24px;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer}"+
 ".rf-banner{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:9001;background:#BF3404;color:#fff;border-radius:14px;padding:14px 40px 14px 14px;font:15px/1.4 Lato,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:456px;margin:0 auto}"+
 ".rf-banner b{color:#FFC700}.rf-banner button{position:absolute;top:8px;right:8px;background:none;border:0;color:#fff;font-size:22px;cursor:pointer}"+
@@ -105,7 +106,7 @@ var orig=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){var b
 
 /* ---------- boot ---------- */
 function boot(){addCss();
- var bell=el('<button class="rf-bell" aria-label="Workout reminders">⏰</button>');bell.onclick=settings;document.body.appendChild(bell);
+ var bell=el('<button class="rf-bell" aria-label="Workout reminders">⏰</button>');bell.onclick=settings;document.body.appendChild(bell);document.body.classList.add('rf-has-bell');
  streak();var p=prefs();scheduleOnboarding();if(p&&p.slot)iosBanner();
  if(p&&p.push&&window.Notification&&Notification.permission==="granted")enablePush(); /* refresh subscription */
  if(p&&p.slot&&session()&&!p.synced){savePrefs(p);p.synced=1;ls(KP,p)}}
