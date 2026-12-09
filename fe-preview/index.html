@@ -5,18 +5,38 @@
 body{margin:0;background:#222;font-family:Lato,system-ui,sans-serif;color:#fff;padding:16px}h1{font-family:Anton,Impact,sans-serif;color:#FFC700;font-size:26px;margin:0 0 6px;text-transform:uppercase}
 .bar{max-width:480px;margin:0 auto 14px}.bar p{color:#bbb;font-size:13px;margin:0 0 10px}select{width:100%;padding:10px;border-radius:10px;font-size:15px}</style></head>
 <body><div class="bar"><h1>Streak engine preview</h1><p>Preview only, sample data, nothing is saved or sent. All message text is a placeholder until Coach Fit writes it and Attorney reviews it.</p>
-<select id="sc" aria-label="Scenario"><option value="ms3">Day 3: first milestone</option><option value="active">Day 10: streak, 1 save banked, today not done</option><option value="saved">A streak save covered yesterday</option><option value="repair">Streak broke: 48-hour repair offer</option><option value="ms21">Day 21 milestone</option><option value="finish">Day 22: Finisher</option></select></div>
-<div id="card"></div>
+<select id="sc" aria-label="Scenario"><optgroup label="22-Day flow"><option value="day1">Day 1 done: reminder ask appears</option><option value="ms3">Day 3: first milestone</option><option value="active">Day 10: streak, 1 save banked, today not done</option><option value="saved">A streak save covered yesterday</option><option value="repair">Streak broke: 48-hour repair offer</option><option value="ms21">Day 21 milestone</option><option value="finish">Day 22: Finisher</option></optgroup>
+<optgroup label="Settings screen"><option value="set-new">New user, after Day 1 (adaptive, nothing on)</option><option value="set-before">New user, before Day 1</option><option value="set-on">Adaptive, push on, email ticked</option><option value="set-fixed">Fixed-slot user (keeps slot)</option><option value="set-blocked">Browser notifications blocked</option></optgroup></select></div>
+<div id="ask"></div><div id="card"></div><div id="settings" style="margin-top:14px"></div>
 <script type="module">
 import { render } from "../assets/fe-card.js";
 import { addDays } from "../assets/fe-engine.js";
+import { mountSettings, mountPushAsk } from "../assets/fe-ui.js";
 const T = "2027-01-31";
 const run = (n, end = T) => Array.from({ length: n }, (_, i) => ({ date: addDays(end, -(n - 1) + i), kind: "done" }));
+const base = { enabled: true, push_channel: true, email_channel: true, legacy_slot: null, run: null, prefs: { timing_mode: "adaptive", push_opt_in: false, email_opt_in: false, quiet_start_min: null, quiet_end_min: null } };
 const S = {
-  ms3: () => run(3), active: () => run(9, addDays(T, -1)), saved: () => run(8, addDays(T, -2)),
-  repair: () => [...run(5, addDays(T, -2))], ms21: () => run(21), finish: () => run(22),
+  day1: { a: () => run(1), st: base }, ms3: { a: () => run(3) }, active: { a: () => run(9, addDays(T, -1)) }, saved: { a: () => run(8, addDays(T, -2)) },
+  repair: { a: () => run(5, addDays(T, -2)) }, ms21: { a: () => run(21) }, finish: { a: () => run(22) },
+  "set-new": { a: () => run(1), st: base, settings: true }, "set-before": { a: () => [], st: base, settings: true },
+  "set-on": { a: () => run(4), st: { ...base, prefs: { ...base.prefs, push_opt_in: true, email_opt_in: true, quiet_start_min: 1260, quiet_end_min: 420 } }, settings: true },
+  "set-fixed": { a: () => run(6), st: { ...base, legacy_slot: "morning", prefs: null }, settings: true },
+  "set-blocked": { a: () => run(2), st: base, settings: true, perm: "denied" },
 };
+// Fake server for the demo: same shape as the real fe_status / fe_save_prefs, but nothing leaves this page.
+const fake = (st) => { let s = JSON.parse(JSON.stringify(st)); return {
+  status: async () => ({ ok: true, data: s }),
+  savePrefs: async (p) => { s.prefs = { ...(s.prefs || base.prefs) }; if (p.push != null) s.prefs.push_opt_in = p.push; if (p.email != null) s.prefs.email_opt_in = p.email; if (p.quietStart != null) { s.prefs.quiet_start_min = p.quietStart; s.prefs.quiet_end_min = p.quietEnd; } return { ok: true }; },
+  switchToAdaptive: async () => { s.legacy_slot = null; s.prefs = { ...base.prefs }; return { ok: true }; },
+}; };
 const sel = document.getElementById("sc");
-const show = () => render(document.getElementById("card"), { activities: S[sel.value](), today: T });
+async function show() {
+  const sc = S[sel.value]; const api = fake(sc.st || base); const acts = sc.a();
+  render(document.getElementById("card"), { activities: acts, today: T });
+  const st = (await api.status()).data; const perm = sc.perm || "default";
+  const ask = document.getElementById("ask"), set = document.getElementById("settings"); set.innerHTML = "";
+  mountPushAsk(ask, { status: st, doneDays: acts.length, perm, api, askPush: async (a) => { await a.savePrefs({ push: true }); return { ok: true }; }, onDone: () => { if (sc.settings) mountSettings(set, { api, doneDays: acts.length, perm }); } });
+  if (sc.settings) { ask.innerHTML = ""; await mountSettings(set, { api, doneDays: acts.length, perm, askPush: async (a) => { await a.savePrefs({ push: true }); return { ok: true }; } }); }
+}
 sel.onchange = show; const q = new URLSearchParams(location.search).get("s"); if (q && S[q]) sel.value = q; show();
 </script></body></html>

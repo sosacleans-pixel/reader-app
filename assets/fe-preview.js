@@ -1,11 +1,24 @@
 /* 22-Day app: Follow-Up Engine preview hook. Does nothing unless the URL has ?fe=1, so the live app is unchanged even if
- * this file were ever deployed. Reads the app's own local workout log (actm.logs.*). Writes nothing to the server. */
+ * this file were ever deployed. With ?fe=1 it: reads the app's workout log, records completed days (only if the engine flag is
+ * on server-side), shows the streak card, the after-Day-1 reminder ask, and a settings screen. All sentences are placeholders. */
 import { render } from "./fe-card.js";
+import { createApi, readSession } from "./fe-api.js";
+import { collectDays, syncDays } from "./fe-sync.js";
+import { mountSettings, mountPushAsk } from "./fe-ui.js";
 if (new URLSearchParams(location.search).get("fe") === "1") {
-  const dates = new Set();
-  try { for (const k of Object.keys(localStorage)) if (k.startsWith("actm.logs.")) for (const l of JSON.parse(localStorage.getItem(k)) || []) if (l?.calendarDate) dates.add(l.calendarDate); } catch { /* ignore */ }
-  const d = new Date(); const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  const host = document.createElement("div"); host.id = "fe-preview"; host.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:9998;padding:12px;background:rgba(0,0,0,.6)";
+  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const host = document.createElement("div"); host.id = "fe-preview"; host.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:9998;padding:12px;background:rgba(0,0,0,.6);max-height:85vh;overflow:auto";
   document.body.appendChild(host);
-  render(host, { activities: [...dates].map((date) => ({ date, kind: "done" })), today });
+  host.innerHTML = '<div id="fe-ask"></div><div id="fe-card"></div><div style="max-width:480px;margin:10px auto 0"><button class="fe-btn" type="button" id="fe-open" style="background:#222;color:#FFC700;border:1px solid #FFC700">Reminder settings</button></div><div id="fe-settings" style="margin-top:10px"></div>';
+  const api = createApi({ getSession: () => readSession(localStorage) });
+  const days = collectDays(localStorage);
+  const today = ymd(new Date());
+  render(host.querySelector("#fe-card"), { activities: days.map((d) => ({ date: d.date, kind: "done" })), today });
+  const perm = () => (window.Notification ? Notification.permission : "denied");
+  (async () => {
+    const r = await syncDays(api, localStorage);
+    const dismissedAt = Number(localStorage.getItem("actm.fe.askDismissed")) || 0;
+    mountPushAsk(host.querySelector("#fe-ask"), { status: r.status, doneDays: days.length, perm: perm(), dismissedAt, api, onDismiss: (t) => localStorage.setItem("actm.fe.askDismissed", String(t)) });
+  })();
+  host.querySelector("#fe-open").onclick = () => { const s = host.querySelector("#fe-settings"); if (s.innerHTML) { s.innerHTML = ""; return; } mountSettings(s, { api, doneDays: days.length, perm }); };
 }
