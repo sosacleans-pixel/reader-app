@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<title>Preview: 22-Day streak engine</title>
+<style>@font-face{font-family:Anton;src:url(../assets/anton-latin-400-normal-Byf51wtH.woff2) format("woff2")}@font-face{font-family:Lato;src:url(../assets/lato-latin-400-normal-BEhtfm5r.woff2) format("woff2")}
+body{margin:0;background:#222;font-family:Lato,system-ui,sans-serif;color:#fff;padding:16px}h1{font-family:Anton,Impact,sans-serif;color:#FFC700;font-size:26px;margin:0 0 6px;text-transform:uppercase}
+.bar{max-width:480px;margin:0 auto 14px}.bar p{color:#bbb;font-size:13px;margin:0 0 10px}select{width:100%;padding:10px;border-radius:10px;font-size:15px}</style></head>
+<body><div class="bar"><h1>Streak engine preview</h1><p>Preview only, sample data, nothing is saved or sent. All message text is a placeholder until Coach Fit writes it and Attorney reviews it.</p>
+<select id="sc" aria-label="Scenario"><option value="ms3">Day 3: first milestone</option><option value="active">Day 10: streak, 1 save banked, today not done</option><option value="saved">A streak save covered yesterday</option><option value="repair">Streak broke: 48-hour repair offer</option><option value="ms21">Day 21 milestone</option><option value="finish">Day 22: Finisher</option></select></div>
+<div id="card"></div>
+<script type="module">
+import { render } from "../assets/fe-card.js";
+import { addDays } from "../assets/fe-engine.js";
+const T = "2027-01-31";
+const run = (n, end = T) => Array.from({ length: n }, (_, i) => ({ date: addDays(end, -(n - 1) + i), kind: "done" }));
+const S = {
+  ms3: () => run(3), active: () => run(9, addDays(T, -1)), saved: () => run(8, addDays(T, -2)),
+  repair: () => [...run(5, addDays(T, -2))], ms21: () => run(21), finish: () => run(22),
+};
+const sel = document.getElementById("sc");
+const show = () => render(document.getElementById("card"), { activities: S[sel.value](), today: T });
+sel.onchange = show; const q = new URLSearchParams(location.search).get("s"); if (q && S[q]) sel.value = q; show();
+</script></body></html>
