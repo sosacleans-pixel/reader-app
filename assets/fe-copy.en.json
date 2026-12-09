@@ -100,7 +100,10 @@
     "unsubscribe_done": "You're unsubscribed from reminder emails. You won't get workout reminder emails from Coach Salim Heyaime LLC apps anymore. We will still email you about your account, such as sign-in links, receipts and when your access is about to end. Push reminders are separate, so turn them off in your app settings if you want. You can turn reminder emails back on in your app settings any time.",
     "email_footer": "Coach Salim Heyaime LLC. You're getting this because you chose reminder emails in one of our apps. Unsubscribe from reminder emails with one click (link). That stops workout reminders from all our apps. We will still email you about your account, such as sign-in links, receipts and when your access is about to end. Questions: coachsalimheyaime@gmail.com.",
     "whole_food_on_plan_day": "An on-plan day is a day you log your meals and follow that day's plan.",
-    "grace_explainer_75": "You get 3 grace days in each run of the program. When you can't finish your list, a grace day keeps your streak going. If the weather isn't safe, if you're sick or hurt, or if you feel any warning sign, use a Safety day instead. A Safety day never costs you a streak, and it never uses up a grace day. You can always move a workout indoors."
+    "grace_explainer_75": "You get 3 grace days in each run of the program. When you can't finish your list, a grace day keeps your streak going. If the weather isn't safe, if you're sick or hurt, or if you feel any warning sign, use a Safety day instead. A Safety day never costs you a streak, and it never uses up a grace day. You can always move a workout indoors.",
+    "best_label": "Best",
+    "workouts_progress": "{done} of {total} workouts",
+    "milestone_finisher_label": "{required} Finisher"
   },
   "settings": {
     "off_notice": "Reminders are not available on your account yet. Check back soon.",
@@ -196,9 +199,9 @@
     }
   },
   "slot_labels": {
-    "morning": "Morning",
-    "afternoon": "Afternoon",
-    "evening": "Evening"
+    "morning": "Morning (07:00)",
+    "afternoon": "Afternoon (12:30)",
+    "evening": "Evening (18:00)"
   },
-  "_slot_labels_status": "Added by Web Manager (not written by Coach Fit). English values are the live 22-Day slot labels; Spanish is plain Spanish. Needs Attorney review."
+  "_slot_labels_status": "Coach Fit, Dec 9 2026: Spanish 'por la mañana / por la tarde / por la noche' so 'mañana' is not read as 'tomorrow'. Clock times (live 22-Day slot times 07:00, 12:30, 18:00) added by Web Manager. Pending Attorney review."
 }

@@ -38,6 +38,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 // Sample values for the reminder preview: streak 6, Day 7 of 22, access through Feb 27, 2027 (28 days left).
 const REMVARS = { streak: 6, day: 7, required: 22, app: "22-Day 7-Minute Workout", end_date: { en: "Feb 27, 2027", es: "27 feb 2027" }, left: 28 };
 async function show() {
+  const slotQ = new URLSearchParams(location.search).get("slot");
+  if (["morning", "afternoon", "evening"].includes(slotQ)) S["set-fixed"].st = { ...S["set-fixed"].st, legacy_slot: slotQ };
   const lang = langSel.value; const rem = document.getElementById("reminder"); rem.innerHTML = "";
   if (sel.value.startsWith("rem-")) {
     const id = sel.value.slice(4); const v = { ...REMVARS, end_date: REMVARS.end_date[lang] };

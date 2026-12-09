@@ -100,7 +100,10 @@
     "unsubscribe_done": "Listo, ya no recibirás correos de recordatorio de las apps de Coach Salim Heyaime LLC. Aun así te escribiremos sobre tu cuenta, por ejemplo enlaces para iniciar sesión, recibos y cuándo está por terminar tu acceso. Los recordatorios push son aparte: desactívalos en los ajustes de tu app si quieres. Puedes volver a activar los correos de recordatorio en los ajustes de tu app cuando quieras.",
     "email_footer": "Coach Salim Heyaime LLC. Recibes esto porque elegiste los correos de recordatorio en una de nuestras apps. Deja de recibir los correos de recordatorio con un clic (enlace). Eso detiene los recordatorios de entrenamiento de todas nuestras apps. Aun así te escribiremos sobre tu cuenta, por ejemplo enlaces para iniciar sesión, recibos y cuándo está por terminar tu acceso. Preguntas: coachsalimheyaime@gmail.com.",
     "whole_food_on_plan_day": "Un día en el plan es un día en que registras tus comidas y sigues el plan de ese día.",
-    "grace_explainer_75": "Cada ronda del programa incluye 3 días de gracia. Cuando no puedas terminar tu lista, un día de gracia mantiene tu racha. Si el clima no es seguro, si estás enfermo o lesionado, o si sientes alguna señal de alerta, usa un Día de seguridad. Un Día de seguridad nunca te cuesta la racha y nunca gasta un día de gracia. Siempre puedes pasar un entrenamiento al interior."
+    "grace_explainer_75": "Cada ronda del programa incluye 3 días de gracia. Cuando no puedas terminar tu lista, un día de gracia mantiene tu racha. Si el clima no es seguro, si estás enfermo o lesionado, o si sientes alguna señal de alerta, usa un Día de seguridad. Un Día de seguridad nunca te cuesta la racha y nunca gasta un día de gracia. Siempre puedes pasar un entrenamiento al interior.",
+    "best_label": "Mejor",
+    "workouts_progress": "{done} de {total} entrenamientos",
+    "milestone_finisher_label": "{required} Finisher"
   },
   "settings": {
     "off_notice": "Los recordatorios aún no están disponibles en tu cuenta. Vuelve pronto.",
@@ -114,7 +117,7 @@
     "ask_card": "¿Quieres un recordatorio diario? Podemos enviarte un mensaje corto al día, más o menos un día después de tu último entrenamiento, solo si todavía no has entrenado. Muestra tu racha, tu conteo de días o las fechas de tu acceso, nunca datos de salud, y puede aparecer en la pantalla de bloqueo. Puedes desactivarlo cuando quieras en Ajustes o en tu navegador.",
     "settings_title": "Ajustes de recordatorios",
     "timing_title": "Horario de recordatorios",
-    "timing_fixed_pill": "Fijo: horario {slot}",
+    "timing_fixed_pill": "Fijo: {slot}",
     "timing_adaptive_pill": "Adaptable",
     "quiet_from": "Silencio desde",
     "quiet_until": "Silencio hasta",
@@ -196,9 +199,9 @@
     }
   },
   "slot_labels": {
-    "morning": "mañana",
-    "afternoon": "tarde",
-    "evening": "noche"
+    "morning": "por la mañana (07:00)",
+    "afternoon": "por la tarde (12:30)",
+    "evening": "por la noche (18:00)"
   },
-  "_slot_labels_status": "Added by Web Manager (not written by Coach Fit). English values are the live 22-Day slot labels; Spanish is plain Spanish. Needs Attorney review."
+  "_slot_labels_status": "Coach Fit, Dec 9 2026: Spanish 'por la mañana / por la tarde / por la noche' so 'mañana' is not read as 'tomorrow'. Clock times (live 22-Day slot times 07:00, 12:30, 18:00) added by Web Manager. Pending Attorney review."
 }

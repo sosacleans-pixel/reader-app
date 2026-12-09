@@ -23,27 +23,29 @@ export function render(el, { activities, today, best = 0, lang = "en" }) {
   styles();
   const st = FE.computeStreak(CONFIG_22, activities, today);
   const rep = FE.repairOffer(CONFIG_22, activities, today);
-  const done = Math.min(st.doneDays, 22);
+  const required = CONFIG_22.finisher.required;
+  const done = Math.min(st.doneDays, required);
   const shields = [0, 1, 2].map((i) => `<span class="${i < st.savesBanked ? "" : "off"}">🛡️</span>`).join("");
   const msToday = st.milestones.find((m) => m.date === today);
   const finishedToday = st.finishedOn === today;
   const doneToday = activities.some((a) => a.date === today && FE.isDone(a));
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const required = CONFIG_22.finisher.required;
   const vars = { streak: st.current, day: st.doneDays + (doneToday ? 0 : 1), required, app: "22-Day 7-Minute Workout" };
+  // Pack value "{required} Finisher": the celebration already shows the number above, so the label there is the word only.
+  const finisherWord = IN(lang, "milestone_finisher_label", { required }).replace(String(required), "").trim();
   let note = "";
   if (rep) note = `<div class="fe-note"><span>${esc(REM(lang, "repair_offer", "inApp", { ...vars, streak: rep.prevStreak }))}</span><details class="fe-rt"><summary>${esc(IN(lang, "repair_task_card"))}</summary>${repairTaskHtml(lang)}</details></div>`;
   else if (st.savedYesterday) note = `<div class="fe-note"><span>${esc(REM(lang, "save_used", "inApp", vars))}</span></div>`;
   else if (!doneToday && st.current > 0) note = `<div class="fe-note"><span>${esc(REM(lang, "daily", "inApp", vars))}</span></div>`;
   const cel = finishedToday
-    ? `<div class="fe-cel"><div class="fe-num">22</div><div class="fe-lbl">Finisher</div><p>${esc(IN(lang, "finisher_22_day"))}</p></div>`
+    ? `<div class="fe-cel"><div class="fe-num">${required}</div><div class="fe-lbl">${esc(finisherWord)}</div><p>${esc(IN(lang, "finisher_22_day"))}</p></div>`
     : msToday ? `<div class="fe-cel"><div class="fe-num">${msToday.days}</div><div class="fe-lbl">${esc(IN(lang, "streak_card_label"))}</div><p>${esc(IN(lang, `milestone_${msToday.days}`))}</p></div>` : "";
   el.innerHTML = `<div class="fe-card"><span class="fe-tag">Preview: streak engine</span>
   <div class="fe-row"><div class="fe-box"><div class="fe-num">${st.current}</div><div class="fe-lbl">${esc(IN(lang, "streak_card_label"))}</div></div>
-  <div class="fe-box"><div class="fe-num">${Math.max(best, st.longest)}</div><div class="fe-lbl">Best</div></div>
+  <div class="fe-box"><div class="fe-num">${Math.max(best, st.longest)}</div><div class="fe-lbl">${esc(IN(lang, "best_label"))}</div></div>
   <div class="fe-box"><div class="fe-shields">${shields}</div><div class="fe-lbl">${esc(IN(lang, "saves_label"))} ${st.savesBanked}/3</div></div></div>
-  <div class="fe-bar"><i style="width:${(done / 22) * 100}%"></i></div><div class="fe-lbl" style="text-align:left">${done} of 22 workouts</div>
-  <div class="fe-ms">${[3, 7, 14, 21].map((m) => `<span class="${st.longest >= m ? "hit" : ""}">${m}</span>`).join("")}<span class="${st.finishedOn ? "hit" : ""}">22 Finisher</span></div>
+  <div class="fe-bar"><i style="width:${(done / required) * 100}%"></i></div><div class="fe-lbl" style="text-align:left">${esc(IN(lang, "workouts_progress", { done, total: required }))}</div>
+  <div class="fe-ms">${[3, 7, 14, 21].map((m) => `<span class="${st.longest >= m ? "hit" : ""}">${m}</span>`).join("")}<span class="${st.finishedOn ? "hit" : ""}">${esc(IN(lang, "milestone_finisher_label", { required }))}</span></div>
   ${note}${cel}</div>`;
   return st;
 }
