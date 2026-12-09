@@ -51,8 +51,8 @@ test("settings HTML: new user adaptive, email unchecked, push disabled before Da
   assert.match(fresh, /Adaptive/); assert.doesNotMatch(fresh, /checked/); assert.match(fresh, /disabled data-fe="push-on"/);
   const after = settingsHtml({ status: { enabled: true, legacy_slot: null, prefs }, doneDays: 1 }); assert.doesNotMatch(after, /disabled data-fe="push-on"/);
   const fixed = settingsHtml({ status: { enabled: true, legacy_slot: "morning", prefs: null }, doneDays: 5 });
-  assert.match(fixed, /Fixed: morning slot/); assert.match(fixed, /data-fe="switch"/); assert.doesNotMatch(fixed, /email-opt|push-on/);
-  assert.match(settingsHtml({ status: { enabled: false } }), /Placeholder/);
+  assert.match(fixed, /Fixed: Morning slot/); assert.match(fixed, /data-fe="switch"/); assert.doesNotMatch(fixed, /email-opt|push-on/);
+  assert.match(settingsHtml({ status: { enabled: false } }), /Reminders are not available on your account yet/); // Coach Fit off_notice
 });
 
 test("no dashes or 'certified' in any new user-facing string", async () => {

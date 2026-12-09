@@ -3,11 +3,11 @@
  *  - New users get adaptive timing (about 23.5 hours after the last workout). Fixed-slot users keep their slot until THEY tap "Switch".
  *  - The push permission ask appears after Day 1 and only opens the browser prompt from a tap.
  *  - The email checkbox is unchecked by default; only a tick saves consent.
- * Sentences are placeholders until Coach Fit writes them and Attorney reviews them. Control labels are plain. */
+ * All text is Coach Fit's copy of Dec 9 2026 (settings group, PROPOSED, pending Attorney review), EN or ES by lang. */
 import { shouldAskPush, askPush } from "./fe-push.js";
 import { styles } from "./fe-card.js";
+import { S, slot } from "./fe-strings.js";
 
-const PH = (what) => `<span class="fe-ph">[Placeholder: Coach Fit copy, ${what}]</span>`;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const CSS = `.fe-set{background:#000;color:#fff;border-top:4px solid #FFC700;border-radius:18px;padding:18px;font-family:Lato,system-ui,sans-serif;max-width:480px;margin:0 auto;box-sizing:border-box}
 .fe-set h2{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:24px;text-transform:uppercase;color:#FFC700;margin:6px 0 10px}
@@ -21,54 +21,56 @@ function css() { styles(); if (!document.getElementById("fe-ui-css")) { const s 
 const mm = (min) => (min == null ? "" : `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`);
 const toMin = (v) => { const m = /^(\d\d):(\d\d)$/.exec(v || ""); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
 
-/** Pure HTML for the settings screen. status = fe_status result; doneDays = workouts finished. */
-export function settingsHtml({ status, doneDays = 0, perm = "default", msg = "" }) {
-  if (!status?.enabled) return `<div class="fe-set"><span class="fe-tag">Preview</span><h2>Reminder settings</h2><p>${PH("reminders are not switched on yet")}</p></div>`;
+/** Pure HTML for the settings screen. status = fe_status result; doneDays = workouts finished; lang = "en" | "es". */
+export function settingsHtml({ status, doneDays = 0, perm = "default", msg = "", lang = "en" }) {
+  const s = (k, v) => esc(S(lang, k, v));
+  if (!status?.enabled) return `<div class="fe-set" lang="${lang}"><span class="fe-tag">Preview</span><h2>${s("settings_title")}</h2><p>${s("off_notice")}</p></div>`;
   const p = status.prefs || {};
   const legacy = !!status.legacy_slot;
   const timing = legacy
-    ? `<div class="fe-sec" data-fe="timing"><h3>Reminder timing</h3><span class="fe-pill" data-fe="timing-mode">Fixed: ${esc(status.legacy_slot)} slot</span>
-       <p>${PH("your current time slot stays as it is until you switch")}</p><button class="fe-btn alt" type="button" data-fe="switch">Switch to adaptive timing</button></div>`
-    : `<div class="fe-sec" data-fe="timing"><h3>Reminder timing</h3><span class="fe-pill" data-fe="timing-mode">Adaptive</span>
-       <p>${PH("reminder arrives about 23.5 hours after your last workout")}</p>
-       <div class="fe-q"><label>Quiet from<input type="time" data-fe="quiet-start" value="${mm(p.quiet_start_min)}"></label><label>Quiet until<input type="time" data-fe="quiet-end" value="${mm(p.quiet_end_min)}"></label></div></div>`;
+    ? `<div class="fe-sec" data-fe="timing"><h3>${s("timing_title")}</h3><span class="fe-pill" data-fe="timing-mode">${s("timing_fixed_pill", { slot: slot(lang, status.legacy_slot) })}</span>
+       <p>${s("fixed_slot_note")}</p><button class="fe-btn alt" type="button" data-fe="switch">${s("switch_adaptive_btn")}</button></div>`
+    : `<div class="fe-sec" data-fe="timing"><h3>${s("timing_title")}</h3><span class="fe-pill" data-fe="timing-mode">${s("timing_adaptive_pill")}</span>
+       <p>${s("adaptive_explainer")}</p>
+       <div class="fe-q"><label>${s("quiet_from")}<input type="time" data-fe="quiet-start" value="${mm(p.quiet_start_min)}"></label><label>${s("quiet_until")}<input type="time" data-fe="quiet-end" value="${mm(p.quiet_end_min)}"></label></div></div>`;
   const pushOn = !!p.push_opt_in;
-  const pushBlock = legacy ? "" : `<div class="fe-sec" data-fe="push"><h3>Push reminders</h3>
-    ${pushOn ? `<span class="fe-pill" data-fe="push-state">On</span><p>${PH("push reminders are on")}</p><button class="fe-btn alt" type="button" data-fe="push-off">Turn off push reminders</button>`
-      : perm === "denied" ? `<span class="fe-pill" data-fe="push-state">Blocked in browser</span><p>${PH("how to allow notifications in browser settings")}</p>`
-      : doneDays >= 1 ? `<span class="fe-pill" data-fe="push-state">Off</span><p>${PH("why a reminder helps")}</p><button class="fe-btn" type="button" data-fe="push-on">Turn on push reminders</button>`
-      : `<span class="fe-pill" data-fe="push-state">Off</span><p>${PH("push reminders can be turned on after your first workout")}</p><button class="fe-btn" type="button" disabled data-fe="push-on">Turn on push reminders</button>`}</div>`;
-  const emailBlock = legacy ? "" : `<div class="fe-sec" data-fe="email"><h3>Email reminders</h3>
-    <label class="fe-chk"><input type="checkbox" data-fe="email-opt" ${p.email_opt_in ? "checked" : ""}><span>Email me workout reminders (optional)</span></label>
-    <p>${PH("what the emails are and how to unsubscribe")}</p></div>`;
-  return `<div class="fe-set"><span class="fe-tag">Preview: streak engine</span><h2>Reminder settings</h2>${timing}${pushBlock}${emailBlock}<div class="fe-msg" data-fe="msg" role="status">${esc(msg)}</div></div>`;
+  const pushBlock = legacy ? "" : `<div class="fe-sec" data-fe="push"><h3>${s("push_title")}</h3>
+    ${pushOn ? `<span class="fe-pill" data-fe="push-state">${s("pill_on")}</span><p>${s("push_on_note")}</p><button class="fe-btn alt" type="button" data-fe="push-off">${s("push_off_btn")}</button>`
+      : perm === "denied" ? `<span class="fe-pill" data-fe="push-state">${s("pill_blocked")}</span><p>${s("push_blocked_help")}</p>`
+      : doneDays >= 1 ? `<span class="fe-pill" data-fe="push-state">${s("pill_off")}</span><p>${s("push_why")}</p><button class="fe-btn" type="button" data-fe="push-on">${s("push_on_btn")}</button>`
+      : `<span class="fe-pill" data-fe="push-state">${s("pill_off")}</span><p>${s("push_after_first")}</p><button class="fe-btn" type="button" disabled data-fe="push-on">${s("push_on_btn")}</button>`}</div>`;
+  const emailBlock = legacy ? "" : `<div class="fe-sec" data-fe="email"><h3>${s("email_title")}</h3>
+    <label class="fe-chk"><input type="checkbox" data-fe="email-opt" ${p.email_opt_in ? "checked" : ""}><span>${s("email_checkbox")}</span></label>
+    <p>${s("email_explainer")}</p></div>`;
+  return `<div class="fe-set" lang="${lang}"><span class="fe-tag">Preview: streak engine</span><h2>${s("settings_title")}</h2>${timing}${pushBlock}${emailBlock}<div class="fe-msg" data-fe="msg" role="status">${esc(msg)}</div></div>`;
 }
 
 /** Mounts the settings screen into el and wires every control. ctx: { api, doneDays, perm(), askPush? } */
 export async function mountSettings(el, ctx) {
   css();
   let msg = "";
+  const lang = ctx.lang || "en";
   const draw = async () => {
     const r = await ctx.api.status();
     const status = r.ok ? r.data : { enabled: false };
-    el.innerHTML = settingsHtml({ status, doneDays: ctx.doneDays, perm: typeof ctx.perm === "function" ? ctx.perm() : ctx.perm || "default", msg });
+    el.innerHTML = settingsHtml({ status, doneDays: ctx.doneDays, perm: typeof ctx.perm === "function" ? ctx.perm() : ctx.perm || "default", msg, lang });
     msg = "";
     return status;
   };
   const say = (t) => { msg = t; };
   el.onchange = async (e) => {
     const d = e.target?.dataset?.fe;
-    if (d === "email-opt") { const r = await ctx.api.savePrefs({ email: e.target.checked }); say(r.ok ? "Saved" : "Could not save, try again"); await draw(); }
+    if (d === "email-opt") { const r = await ctx.api.savePrefs({ email: e.target.checked }); say(r.ok ? S(lang, "saved") : S(lang, "save_error")); await draw(); }
     if (d === "quiet-start" || d === "quiet-end") {
       const s = toMin(el.querySelector('[data-fe="quiet-start"]').value), q = toMin(el.querySelector('[data-fe="quiet-end"]').value);
-      if (s != null && q != null) { const r = await ctx.api.savePrefs({ quietStart: s, quietEnd: q }); say(r.ok ? "Saved" : "Could not save, try again"); await draw(); }
+      if (s != null && q != null) { const r = await ctx.api.savePrefs({ quietStart: s, quietEnd: q }); say(r.ok ? S(lang, "saved") : S(lang, "save_error")); await draw(); }
     }
   };
   el.onclick = async (e) => {
     const b = e.target?.closest?.("[data-fe]"); const d = b?.dataset?.fe; if (!b || b.disabled) return;
-    if (d === "switch") { const r = await ctx.api.switchToAdaptive(); say(r.ok ? "Switched to adaptive timing. Turn on the reminders you want below." : "Could not switch, try again"); await draw(); }
-    if (d === "push-on") { const r = await (ctx.askPush || ((api) => askPush(api)))(ctx.api); say(r.ok ? "Push reminders are on" : r.reason === "denied" ? "Notifications are blocked in this browser" : "Could not turn on, try again"); await draw(); }
-    if (d === "push-off") { const r = await ctx.api.savePrefs({ push: false }); say(r.ok ? "Push reminders are off" : "Could not save, try again"); await draw(); }
+    if (d === "switch") { const r = await ctx.api.switchToAdaptive(); say(r.ok ? S(lang, "switched_msg") : S(lang, "switch_error")); await draw(); }
+    if (d === "push-on") { const r = await (ctx.askPush || ((api) => askPush(api)))(ctx.api); say(r.ok ? S(lang, "push_on_msg") : r.reason === "denied" ? S(lang, "push_blocked_msg") : S(lang, "turn_on_error")); await draw(); }
+    if (d === "push-off") { const r = await ctx.api.savePrefs({ push: false }); say(r.ok ? S(lang, "push_off_msg") : S(lang, "save_error")); await draw(); }
   };
   return draw();
 }
@@ -79,12 +81,12 @@ export function mountPushAsk(el, ctx) {
   const { status, doneDays, perm, dismissedAt } = ctx;
   const legacy = !!status?.legacy_slot;
   if (!status?.enabled || legacy || !shouldAskPush({ doneDays, permission: perm, prefs: status.prefs, dismissedAt })) { el.innerHTML = ""; return false; }
-  el.innerHTML = `<div class="fe-ask" data-fe="ask"><span class="fe-tag">Preview</span><p style="margin:0 0 8px">${PH("ask after Day 1: a reminder helps you keep your streak")}</p>
-    <button class="fe-btn" type="button" data-fe="ask-yes">Turn on reminders</button><button class="fe-btn alt" type="button" data-fe="ask-no">Not now</button><div class="fe-msg" data-fe="ask-msg" role="status"></div></div>`;
+  el.innerHTML = `<div class="fe-ask" data-fe="ask"><span class="fe-tag">Preview</span><p style="margin:0 0 8px">${esc(S(ctx.lang || "en", "ask_card"))}</p>
+    <button class="fe-btn" type="button" data-fe="ask-yes">${esc(S(ctx.lang || "en", "ask_yes"))}</button><button class="fe-btn alt" type="button" data-fe="ask-no">${esc(S(ctx.lang || "en", "ask_no"))}</button><div class="fe-msg" data-fe="ask-msg" role="status"></div></div>`;
   el.onclick = async (e) => {
     const d = e.target?.dataset?.fe;
     if (d === "ask-no") { ctx.onDismiss?.(Date.now()); el.innerHTML = ""; }
-    if (d === "ask-yes") { const r = await (ctx.askPush || ((api) => askPush(api)))(ctx.api); if (r.ok) { el.innerHTML = ""; ctx.onDone?.(); } else el.querySelector('[data-fe="ask-msg"]').textContent = r.reason === "denied" ? "Notifications are blocked in this browser" : "Could not turn on, try again"; }
+    if (d === "ask-yes") { const r = await (ctx.askPush || ((api) => askPush(api)))(ctx.api); if (r.ok) { el.innerHTML = ""; ctx.onDone?.(); } else el.querySelector('[data-fe="ask-msg"]').textContent = r.reason === "denied" ? S(ctx.lang || "en", "push_blocked_msg") : S(ctx.lang || "en", "turn_on_error"); }
   };
   return true;
 }

@@ -22,7 +22,7 @@ export function createApi({ base = SB_URL, anon = ANON, getSession, fetchImpl, a
     /** { enabled:false } while the engine flag is off. */
     status: () => rpc("fe_status", { p_app: app }),
     /** patch keys: timing, tz, quietStart, quietEnd (minutes), push, email (booleans). Only given keys change. */
-    savePrefs: (p = {}) => rpc("fe_save_prefs", { p_app: app, p_timing: p.timing ?? null, p_fixed: p.fixed ?? null, p_tz: p.tz ?? null, p_quiet_start: p.quietStart ?? null, p_quiet_end: p.quietEnd ?? null, p_push: p.push ?? null, p_email: p.email ?? null }),
+    savePrefs: (p = {}) => rpc("fe_save_prefs", { p_app: app, p_timing: p.timing ?? null, p_fixed: p.fixed ?? null, p_tz: p.tz ?? null, p_quiet_start: p.quietStart ?? null, p_quiet_end: p.quietEnd ?? null, p_push: p.push ?? null, p_email: p.email ?? null, p_lang: p.lang ?? null }),
     switchToAdaptive: () => rpc("fe_switch_to_adaptive", { p_app: app }),
     /** days: [{ date:"YYYY-MM-DD", completedAt: ISO string }]. A day is stored once (duplicates ignored). */
     async recordDays(days) {

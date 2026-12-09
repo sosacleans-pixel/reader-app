@@ -4,14 +4,18 @@
 <style>@font-face{font-family:Anton;src:url(../assets/anton-latin-400-normal-Byf51wtH.woff2) format("woff2")}@font-face{font-family:Lato;src:url(../assets/lato-latin-400-normal-BEhtfm5r.woff2) format("woff2")}
 body{margin:0;background:#222;font-family:Lato,system-ui,sans-serif;color:#fff;padding:16px}h1{font-family:Anton,Impact,sans-serif;color:#FFC700;font-size:26px;margin:0 0 6px;text-transform:uppercase}
 .bar{max-width:480px;margin:0 auto 14px}.bar p{color:#bbb;font-size:13px;margin:0 0 10px}select{width:100%;padding:10px;border-radius:10px;font-size:15px}</style></head>
-<body><div class="bar"><h1>Streak engine preview</h1><p>Preview only, sample data, nothing is saved or sent. All message text is a placeholder until Coach Fit writes it and Attorney reviews it.</p>
+<body><div class="bar"><h1>Streak engine preview</h1><p>Preview only, sample data, nothing is saved or sent. Text is Coach Fit's copy of Dec 9 2026: PROPOSED, pending Attorney review. Nothing is sent.</p>
+<select id="lang" aria-label="Language" style="margin-bottom:8px"><option value="en">English</option><option value="es">Español</option></select>
 <select id="sc" aria-label="Scenario"><optgroup label="22-Day flow"><option value="day1">Day 1 done: reminder ask appears</option><option value="ms3">Day 3: first milestone</option><option value="active">Day 10: streak, 1 save banked, today not done</option><option value="saved">A streak save covered yesterday</option><option value="repair">Streak broke: 48-hour repair offer</option><option value="ms21">Day 21 milestone</option><option value="finish">Day 22: Finisher</option></optgroup>
-<optgroup label="Settings screen"><option value="set-new">New user, after Day 1 (adaptive, nothing on)</option><option value="set-before">New user, before Day 1</option><option value="set-on">Adaptive, push on, email ticked</option><option value="set-fixed">Fixed-slot user (keeps slot)</option><option value="set-blocked">Browser notifications blocked</option></optgroup></select></div>
+<optgroup label="Settings screen"><option value="set-new">New user, after Day 1 (adaptive, nothing on)</option><option value="set-before">New user, before Day 1</option><option value="set-on">Adaptive, push on, email ticked</option><option value="set-fixed">Fixed-slot user (keeps slot)</option><option value="set-blocked">Browser notifications blocked</option></optgroup>
+<optgroup label="Reminder preview (push)"><option value="rem-daily">Daily reminder</option><option value="rem-warn_28">28 days of access left</option><option value="rem-paused">Reminders paused</option></optgroup></select></div>
+<div id="reminder"></div>
 <div id="ask"></div><div id="card"></div><div id="settings" style="margin-top:14px"></div>
 <script type="module">
 import { render } from "../assets/fe-card.js";
 import { addDays } from "../assets/fe-engine.js";
 import { mountSettings, mountPushAsk } from "../assets/fe-ui.js";
+import { REM } from "../assets/fe-strings.js";
 const T = "2027-01-31";
 const run = (n, end = T) => Array.from({ length: n }, (_, i) => ({ date: addDays(end, -(n - 1) + i), kind: "done" }));
 const base = { enabled: true, push_channel: true, email_channel: true, legacy_slot: null, run: null, prefs: { timing_mode: "adaptive", push_opt_in: false, email_opt_in: false, quiet_start_min: null, quiet_end_min: null } };
@@ -29,14 +33,24 @@ const fake = (st) => { let s = JSON.parse(JSON.stringify(st)); return {
   savePrefs: async (p) => { s.prefs = { ...(s.prefs || base.prefs) }; if (p.push != null) s.prefs.push_opt_in = p.push; if (p.email != null) s.prefs.email_opt_in = p.email; if (p.quietStart != null) { s.prefs.quiet_start_min = p.quietStart; s.prefs.quiet_end_min = p.quietEnd; } return { ok: true }; },
   switchToAdaptive: async () => { s.legacy_slot = null; s.prefs = { ...base.prefs }; return { ok: true }; },
 }; };
-const sel = document.getElementById("sc");
+const sel = document.getElementById("sc"), langSel = document.getElementById("lang");
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// Sample values for the reminder preview: streak 6, Day 7 of 22, access through Feb 27, 2027 (28 days left).
+const REMVARS = { streak: 6, day: 7, required: 22, app: "22-Day 7-Minute Workout", end_date: { en: "Feb 27, 2027", es: "27 feb 2027" }, left: 28 };
 async function show() {
+  const lang = langSel.value; const rem = document.getElementById("reminder"); rem.innerHTML = "";
+  if (sel.value.startsWith("rem-")) {
+    const id = sel.value.slice(4); const v = { ...REMVARS, end_date: REMVARS.end_date[lang] };
+    document.getElementById("card").innerHTML = ""; document.getElementById("ask").innerHTML = ""; document.getElementById("settings").innerHTML = "";
+    rem.innerHTML = `<div class="fe-push" lang="${lang}" style="max-width:480px;margin:0 auto;background:#111;border:1px solid #444;border-radius:18px;padding:14px 16px;font-family:Lato,system-ui,sans-serif"><div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">Push preview: ${esc(id)} (${lang.toUpperCase()}), sample values</div><div style="font-weight:700;font-size:16px" data-fe="push-title">${esc(REM(lang, id, "pushTitle", v))}</div><div style="font-size:14px;color:#ddd;margin-top:3px" data-fe="push-body">${esc(REM(lang, id, "pushBody", v))}</div></div>`;
+    return;
+  }
   const sc = S[sel.value]; const api = fake(sc.st || base); const acts = sc.a();
-  render(document.getElementById("card"), { activities: acts, today: T });
+  render(document.getElementById("card"), { activities: acts, today: T, lang });
   const st = (await api.status()).data; const perm = sc.perm || "default";
   const ask = document.getElementById("ask"), set = document.getElementById("settings"); set.innerHTML = "";
-  mountPushAsk(ask, { status: st, doneDays: acts.length, perm, api, askPush: async (a) => { await a.savePrefs({ push: true }); return { ok: true }; }, onDone: () => { if (sc.settings) mountSettings(set, { api, doneDays: acts.length, perm }); } });
-  if (sc.settings) { ask.innerHTML = ""; await mountSettings(set, { api, doneDays: acts.length, perm, askPush: async (a) => { await a.savePrefs({ push: true }); return { ok: true }; } }); }
+  mountPushAsk(ask, { status: st, doneDays: acts.length, perm, api, lang, askPush: async (a) => { await a.savePrefs({ push: true }); return { ok: true }; }, onDone: () => { if (sc.settings) mountSettings(set, { api, doneDays: acts.length, perm, lang }); } });
+  if (sc.settings) { ask.innerHTML = ""; await mountSettings(set, { api, doneDays: acts.length, perm, lang, askPush: async (a) => { await a.savePrefs({ push: true }); return { ok: true }; } }); }
 }
-sel.onchange = show; const q = new URLSearchParams(location.search).get("s"); if (q && S[q]) sel.value = q; show();
+sel.onchange = show; langSel.onchange = show; const lq = new URLSearchParams(location.search).get("lang"); if (lq === "es") langSel.value = "es"; const q = new URLSearchParams(location.search).get("s"); if (q && (S[q] || [...sel.options].some((o) => o.value === q))) sel.value = q; show();
 </script></body></html>
