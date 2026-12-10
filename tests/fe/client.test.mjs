@@ -3,6 +3,7 @@
 import test from "node:test"; import assert from "node:assert/strict"; import { createHmac } from "node:crypto"; import { execFileSync } from "node:child_process";
 import { createApi, readSession } from "../../assets/fe-api.js";
 import { collectDays, syncDays } from "../../assets/fe-sync.js";
+import { engineUiMode } from "../../assets/fe-preview.js";
 import { shouldAskPush, askPush } from "../../assets/fe-push.js";
 import { settingsHtml, streakNoticeShown, linkPrivacy, mountStreakNotice } from "../../assets/fe-ui.js";
 import { readFileSync } from "node:fs";
@@ -173,4 +174,17 @@ test("unsubscribe landing page: static, noindex, posts to fe-unsubscribe, uses t
   assert.doesNotMatch(html, /[\u2013\u2014]/);
   for (const p of [EN_PACK, ES_PACK]) assert.ok(p.in_app.unsubscribe_done.length > 100);
   assert.match(readFileSync(new URL("../../sw.js", import.meta.url), "utf8"), /denylist:\[\/\^\\\/unsubscribe\\\/\/\]/);
+});
+
+test("engine UI gate: ?fe=1 is a preview override; without it the UI shows only when the server engine flag is on", () => {
+  assert.equal(engineUiMode({ previewParam: true, status: null }), "preview");
+  assert.equal(engineUiMode({ previewParam: true, status: { ok: true, data: { enabled: false } } }), "preview");
+  assert.equal(engineUiMode({ previewParam: false, status: { ok: true, data: { enabled: true } } }), "live");
+  assert.equal(engineUiMode({ previewParam: false, status: { ok: true, data: { enabled: false } } }), "off");
+  assert.equal(engineUiMode({ previewParam: false, status: { ok: false, reason: "signed_out" } }), "off");
+  assert.equal(engineUiMode({ previewParam: false, status: { ok: false, reason: "offline" } }), "off");
+  assert.equal(engineUiMode({ previewParam: false, status: null }), "off");
+  const src = readFileSync(new URL("../../assets/fe-preview.js", import.meta.url), "utf8");
+  assert.ok(src.indexOf('if (mode === "off") return;') < src.indexOf("boot(api, mode"), "off returns before any UI is built");
+  assert.match(src, /preview: mode === "preview"/);
 });

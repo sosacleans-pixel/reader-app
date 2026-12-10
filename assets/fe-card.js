@@ -6,6 +6,7 @@ import { IN, REM, pack } from "./fe-strings.js";
 export const CONFIG_22 = { app_id: "22-day", schedule: { type: "daily" }, milestones: [3, 7, 14, 21], finisher: { required: 22 }, streak_saves: { earn_every: 7, bank_max: 3 }, repair: { window_hours: 48, max_per_7_days: 1 } };
 const CSS = `.fe-card{background:#000;color:#fff;border-top:4px solid #FFC700;border-radius:18px;padding:20px;font-family:Lato,system-ui,sans-serif;max-width:480px;margin:0 auto;box-sizing:border-box}
 .fe-tag{display:inline-block;background:#BF3404;color:#fff;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:10px}
+.fe-live .fe-tag{display:none}
 .fe-row{display:flex;gap:12px;align-items:stretch}.fe-box{flex:1;background:#141414;border-radius:12px;padding:12px;text-align:center}
 .fe-num{font-family:Anton,Impact,sans-serif;font-size:40px;line-height:1;color:#FFC700}.fe-lbl{font-size:12px;color:#bbb;margin-top:4px;text-transform:uppercase;letter-spacing:1px}
 .fe-shields{font-size:22px;letter-spacing:4px}.fe-shields .off{opacity:.2}
