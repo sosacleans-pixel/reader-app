@@ -6,7 +6,8 @@
  * All text is Coach Fit's copy of Dec 9 2026 (settings group, PROPOSED, pending Attorney review), EN or ES by lang. */
 import { shouldAskPush, askPush } from "./fe-push.js";
 import { styles } from "./fe-card.js";
-import { S, slot } from "./fe-strings.js";
+import { S, slot, pack } from "./fe-strings.js";
+import { isApproved, text } from "./fe-copy.js";
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const CSS = `.fe-set{background:#000;color:#fff;border-top:4px solid #FFC700;border-radius:18px;padding:18px;font-family:Lato,system-ui,sans-serif;max-width:480px;margin:0 auto;box-sizing:border-box}
@@ -88,5 +89,25 @@ export function mountPushAsk(el, ctx) {
     if (d === "ask-no") { ctx.onDismiss?.(Date.now()); el.innerHTML = ""; }
     if (d === "ask-yes") { const r = await (ctx.askPush || ((api) => askPush(api)))(ctx.api); if (r.ok) { el.innerHTML = ""; ctx.onDone?.(); } else el.querySelector('[data-fe="ask-msg"]').textContent = r.reason === "denied" ? S(ctx.lang || "en", "push_blocked_msg") : S(ctx.lang || "en", "turn_on_error"); }
   };
+  return true;
+}
+
+/** "What's new" for EXISTING 22-Day users (Salim, Dec 9 2026, decision 5): a one-time, dismissible note about the new streak card and reminders.
+ * It shows NOTHING until Coach Fit writes the two strings in_app.whats_new_streaks and in_app.whats_new_dismiss (EN and ES) and Attorney approves the pack.
+ * Existing user = the engine is on and they have no access window (no run, or a run with no end date). New buyers with a window never see it.
+ * ctx.preview = true skips only the "pack approved" check (previews and tests). */
+export function whatsNewShown({ status, lang = "en", seen = false, preview = false, p = pack(lang) }) {
+  if (seen || !status?.enabled) return false;
+  if (status.run && status.run.window_end) return false;
+  if (!preview && !isApproved(p)) return false;
+  return !!text(p, "in_app", "whats_new_streaks") && !!text(p, "in_app", "whats_new_dismiss");
+}
+export function mountWhatsNew(el, ctx) {
+  css();
+  const lang = ctx.lang || "en";
+  const p = ctx.pack || pack(lang);
+  if (!whatsNewShown({ status: ctx.status, lang, seen: !!ctx.seen, preview: !!ctx.preview, p })) { el.innerHTML = ""; return false; }
+  el.innerHTML = `<div class="fe-ask" data-fe="whats-new"><p style="margin:0 0 8px">${esc(text(p, "in_app", "whats_new_streaks"))}</p><button class="fe-btn" type="button" data-fe="whats-new-ok">${esc(text(p, "in_app", "whats_new_dismiss"))}</button></div>`;
+  el.onclick = (e) => { if (e.target?.dataset?.fe === "whats-new-ok") { ctx.onSeen?.(Date.now()); el.innerHTML = ""; } };
   return true;
 }

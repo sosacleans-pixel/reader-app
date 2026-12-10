@@ -203,5 +203,5 @@
     "afternoon": "por la tarde (12:30)",
     "evening": "por la noche (18:00)"
   },
-  "_slot_labels_status": "Coach Fit, Dec 9 2026: Spanish 'por la mañana / por la tarde / por la noche' so 'mañana' is not read as 'tomorrow'. Clock times (live 22-Day slot times 07:00, 12:30, 18:00) added by Web Manager. Pending Attorney review."
+  "_slot_labels_status": "Coach Fit, Dec 9 2026: Spanish 'por la mañana / por la tarde / por la noche' so 'mañana' is not read as 'tomorrow'. Clock times (live 22-Day slot times 07:00, 12:30, 18:00) added by Web Manager. Attorney cleared these slot labels, Dec 9 2026 (kept as is). The rest of the pack is still PROPOSED."
 }

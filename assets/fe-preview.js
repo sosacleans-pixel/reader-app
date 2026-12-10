@@ -4,14 +4,14 @@
 import { render } from "./fe-card.js";
 import { createApi, readSession } from "./fe-api.js";
 import { collectDays, syncDays } from "./fe-sync.js";
-import { mountSettings, mountPushAsk } from "./fe-ui.js";
+import { mountSettings, mountPushAsk, mountWhatsNew } from "./fe-ui.js";
 import { detectLang, S } from "./fe-strings.js";
 if (new URLSearchParams(location.search).get("fe") === "1") {
   const lang = detectLang();
   const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const host = document.createElement("div"); host.id = "fe-preview"; host.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:9998;padding:12px;background:rgba(0,0,0,.6);max-height:85vh;overflow:auto";
   document.body.appendChild(host);
-  host.innerHTML = '<div id="fe-ask"></div><div id="fe-card"></div><div style="max-width:480px;margin:10px auto 0"><button class="fe-btn" type="button" id="fe-open" style="background:#222;color:#FFC700;border:1px solid #FFC700">' + S(lang, "settings_title") + '</button></div><div id="fe-settings" style="margin-top:10px"></div>';
+  host.innerHTML = '<div id="fe-new"></div><div id="fe-ask"></div><div id="fe-card"></div><div style="max-width:480px;margin:10px auto 0"><button class="fe-btn" type="button" id="fe-open" style="background:#222;color:#FFC700;border:1px solid #FFC700">' + S(lang, "settings_title") + '</button></div><div id="fe-settings" style="margin-top:10px"></div>';
   const api = createApi({ getSession: () => readSession(localStorage) });
   const days = collectDays(localStorage);
   const today = ymd(new Date());
@@ -20,6 +20,7 @@ if (new URLSearchParams(location.search).get("fe") === "1") {
   (async () => {
     const r = await syncDays(api, localStorage);
     if (r.status?.enabled && (r.status.prefs?.lang ?? "en") !== lang) await api.savePrefs({ lang });
+    mountWhatsNew(host.querySelector("#fe-new"), { status: r.status, lang, seen: !!localStorage.getItem("actm.fe.whatsNewSeen"), onSeen: (t) => localStorage.setItem("actm.fe.whatsNewSeen", String(t)) });
     const dismissedAt = Number(localStorage.getItem("actm.fe.askDismissed")) || 0;
     mountPushAsk(host.querySelector("#fe-ask"), { status: r.status, doneDays: days.length, perm: perm(), dismissedAt, api, lang, onDismiss: (t) => localStorage.setItem("actm.fe.askDismissed", String(t)) });
   })();

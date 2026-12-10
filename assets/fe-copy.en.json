@@ -117,7 +117,7 @@
     "ask_card": "Want a daily reminder? We can send one short message a day, about a day after your last workout, only if you haven't worked out yet. It shows your streak, day count or access dates, never health details, and it may appear on your lock screen. Turn it off any time in Settings or in your browser.",
     "settings_title": "Reminder settings",
     "timing_title": "Reminder timing",
-    "timing_fixed_pill": "Fixed: {slot} slot",
+    "timing_fixed_pill": "Fixed: {slot}",
     "timing_adaptive_pill": "Adaptive",
     "quiet_from": "Quiet from",
     "quiet_until": "Quiet until",
@@ -203,5 +203,5 @@
     "afternoon": "Afternoon (12:30)",
     "evening": "Evening (18:00)"
   },
-  "_slot_labels_status": "Coach Fit, Dec 9 2026: Spanish 'por la mañana / por la tarde / por la noche' so 'mañana' is not read as 'tomorrow'. Clock times (live 22-Day slot times 07:00, 12:30, 18:00) added by Web Manager. Pending Attorney review."
+  "_slot_labels_status": "Coach Fit, Dec 9 2026: Spanish 'por la mañana / por la tarde / por la noche' so 'mañana' is not read as 'tomorrow'. Clock times (live 22-Day slot times 07:00, 12:30, 18:00) added by Web Manager. Attorney cleared these slot labels, Dec 9 2026 (kept as is). The rest of the pack is still PROPOSED."
 }

@@ -4,7 +4,7 @@ export function shouldAskPush({ doneDays, permission, prefs, dismissedAt, nowMs 
   if (!(doneDays >= 1)) return false;                       // after Day 1 only
   if (permission !== "default") return false;                // already granted or blocked: never nag
   if (prefs?.push_opt_in) return false;
-  if (dismissedAt && nowMs - dismissedAt < 7 * 86400000) return false; // "Not now" holds for 7 days
+  if (dismissedAt && nowMs - dismissedAt < 30 * 86400000) return false; // "Not now" holds for 30 days (Salim, Dec 9 2026)
   return true;
 }
 

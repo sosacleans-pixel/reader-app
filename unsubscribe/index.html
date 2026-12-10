@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<title>Unsubscribe from reminder emails</title>
+<!-- Follow-Up Engine unsubscribe landing page (PREVIEW, wired flag-off: nothing sends the email link until FE_EMAIL is on).
+     Reached from the one-click link in a reminder email: fe-unsubscribe redirects here with ?u=&t=&lang=, and again with ?done=1 or ?error= afterwards.
+     A GET never unsubscribes anyone; the button below sends the one POST. The text comes from Coach Fit's pack (in_app.unsubscribe_done). -->
+<style>
+@font-face{font-family:Anton;src:url(../assets/anton-latin-400-normal-Byf51wtH.woff2) format("woff2")}
+body{margin:0;background:#222;color:#fff;font-family:Lato,system-ui,sans-serif;padding:24px 16px}
+main{max-width:480px;margin:0 auto}
+h1{font-family:Anton,Impact,sans-serif;font-weight:400;color:#FFC700;font-size:24px;margin:0 0 14px;letter-spacing:.02em}
+p{font-size:16px;line-height:1.5;margin:0 0 16px}
+button{background:#FFC700;color:#111;border:0;border-radius:12px;padding:14px 20px;font-size:16px;font-weight:700;min-height:48px;cursor:pointer}
+a{color:#FFC700}
+</style></head>
+<body><main>
+<h1 id="brand">Coach Salim Heyaime LLC</h1>
+<p id="msg" role="status"></p>
+<form id="form" method="post" hidden><input type="hidden" name="u"><input type="hidden" name="t"><input type="hidden" name="lang"><button type="submit" id="btn"></button></form>
+<noscript><p>This page needs JavaScript. To unsubscribe, email coachsalimheyaime@gmail.com.</p></noscript>
+</main>
+<script>
+(function () {
+  var SB = "https://olncfwohfpgpmygxjpcm.supabase.co"; // same public project URL the app already ships
+  var q = new URLSearchParams(location.search);
+  var lang = q.get("lang") === "es" ? "es" : q.get("lang") === "en" ? "en" : (String(navigator.language || "").toLowerCase().indexOf("es") === 0 ? "es" : "en");
+  document.documentElement.lang = lang;
+  // Copy not written yet (owed to Coach Fit): shown in English until the pack has the key, never invented in Spanish.
+  var FALLBACK = {
+    unsubscribe_button: "Unsubscribe",
+    unsubscribe_error: "We could not finish that. Email coachsalimheyaime@gmail.com and we will unsubscribe you."
+  };
+  fetch("/assets/fe-copy." + lang + ".json", { cache: "no-cache" }).then(function (r) { return r.json(); }).catch(function () { return {}; }).then(function (pack) {
+    var t = function (k) { var v = pack && pack.in_app && pack.in_app[k]; return typeof v === "string" && v ? v : (FALLBACK[k] || ""); };
+    var msg = document.getElementById("msg"), form = document.getElementById("form");
+    if (q.get("done") === "1") { msg.textContent = t("unsubscribe_done"); return; }
+    if (q.get("error")) { msg.textContent = t("unsubscribe_error"); return; }
+    var u = q.get("u"), tok = q.get("t");
+    if (!u || !tok) { msg.textContent = ""; return; }
+    form.action = SB + "/functions/v1/fe-unsubscribe";
+    form.elements.u.value = u; form.elements.t.value = tok; form.elements.lang.value = lang;
+    document.getElementById("btn").textContent = t("unsubscribe_button");
+    form.hidden = false;
+  });
+})();
+</script></body></html>

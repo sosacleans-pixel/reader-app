@@ -4,7 +4,10 @@ import test from "node:test"; import assert from "node:assert/strict"; import { 
 import { createApi, readSession } from "../../assets/fe-api.js";
 import { collectDays, syncDays } from "../../assets/fe-sync.js";
 import { shouldAskPush, askPush } from "../../assets/fe-push.js";
-import { settingsHtml } from "../../assets/fe-ui.js";
+import { settingsHtml, whatsNewShown } from "../../assets/fe-ui.js";
+import { readFileSync } from "node:fs";
+import EN_PACK from "../../assets/fe-copy.en.json" with { type: "json" };
+import ES_PACK from "../../assets/fe-copy.es.json" with { type: "json" };
 
 const store = (init = {}) => { const m = { ...init }; Object.defineProperty(m, "getItem", { value: (k) => (k in m ? m[k] : null), enumerable: false }); Object.defineProperty(m, "setItem", { value: (k, v) => { m[k] = String(v); }, enumerable: false }); return m; };
 const NOW = Date.parse("2027-01-06T20:00:00Z");
@@ -29,12 +32,12 @@ test("API fails closed: signed out and offline never throw", async () => {
   assert.equal((await createApi({ getSession: () => ({ access_token: "t", user: { id: "u" } }), fetchImpl: async () => { throw new Error("down"); } }).status()).reason, "offline");
 });
 
-test("push ask shows only after Day 1, only when undecided, and 'Not now' holds 7 days", () => {
+test("push ask shows only after Day 1, only when undecided, and 'Not now' holds 30 days", () => {
   const base = { doneDays: 1, permission: "default", prefs: null, dismissedAt: 0, nowMs: NOW };
   assert.equal(shouldAskPush({ ...base, doneDays: 0 }), false); assert.equal(shouldAskPush(base), true);
   assert.equal(shouldAskPush({ ...base, permission: "denied" }), false); assert.equal(shouldAskPush({ ...base, permission: "granted" }), false);
   assert.equal(shouldAskPush({ ...base, prefs: { push_opt_in: true } }), false);
-  assert.equal(shouldAskPush({ ...base, dismissedAt: NOW - 3 * 86400000 }), false); assert.equal(shouldAskPush({ ...base, dismissedAt: NOW - 8 * 86400000 }), true);
+  assert.equal(shouldAskPush({ ...base, dismissedAt: NOW - 20 * 86400000 }), false); assert.equal(shouldAskPush({ ...base, dismissedAt: NOW - 31 * 86400000 }), true);
 });
 
 test("askPush opens the browser prompt once, saves the subscription, then the opt-in; a refusal saves nothing", async () => {
@@ -51,7 +54,7 @@ test("settings HTML: new user adaptive, email unchecked, push disabled before Da
   assert.match(fresh, /Adaptive/); assert.doesNotMatch(fresh, /checked/); assert.match(fresh, /disabled data-fe="push-on"/);
   const after = settingsHtml({ status: { enabled: true, legacy_slot: null, prefs }, doneDays: 1 }); assert.doesNotMatch(after, /disabled data-fe="push-on"/);
   const fixed = settingsHtml({ status: { enabled: true, legacy_slot: "morning", prefs: null }, doneDays: 5 });
-  assert.match(fixed, /Fixed: Morning \(07:00\) slot/); assert.match(fixed, /data-fe="switch"/); assert.doesNotMatch(fixed, /email-opt|push-on/);
+  assert.match(fixed, /Fixed: Morning \(07:00\)(?! slot)/); assert.match(fixed, /data-fe="switch"/); assert.doesNotMatch(fixed, /email-opt|push-on/);
   assert.match(settingsHtml({ status: { enabled: false } }), /Reminders are not available on your account yet/); // Coach Fit off_notice
 });
 
@@ -112,4 +115,26 @@ test("REAL DB: clients cannot write prefs or runs directly", { skip: !rig && "lo
   const h = { apikey: "x", Authorization: `Bearer ${jwt("authenticated", U(3))}`, "Content-Type": "application/json" };
   assert.equal((await rest("http://127.0.0.1:3199/rest/v1/fe_notify_prefs?user_id=eq." + U(3), { method: "PATCH", headers: h, body: JSON.stringify({ email_opt_in: true }) })).ok, false);
   assert.equal((await rest("http://127.0.0.1:3199/rest/v1/fe_runs", { method: "POST", headers: h, body: JSON.stringify({ user_id: U(3), app_id: "22-day" }) })).ok, false);
+});
+
+test("What's new for existing users: shows nothing until Coach Fit writes both strings and Attorney approves; never for people with a window; once", () => {
+  const existing = { enabled: true, run: null }, openEnded = { enabled: true, run: { window_end: null } }, newBuyer = { enabled: true, run: { window_end: "2028-01-14" } };
+  const written = { _status: "APPROVED by Attorney", in_app: { whats_new_streaks: "Sample note.", whats_new_dismiss: "Got it" } };
+  assert.equal(whatsNewShown({ status: existing, preview: true }), false);               // today: the packs have no whats_new keys
+  assert.equal(whatsNewShown({ status: existing, lang: "es", preview: true }), false);
+  assert.equal(whatsNewShown({ status: existing, p: written }), true);
+  assert.equal(whatsNewShown({ status: openEnded, p: written }), true);
+  assert.equal(whatsNewShown({ status: newBuyer, p: written }), false);                  // has a window: a new buyer
+  assert.equal(whatsNewShown({ status: existing, p: written, seen: true }), false);      // dismissed once
+  assert.equal(whatsNewShown({ status: { enabled: false }, p: written }), false);        // engine off
+  assert.equal(whatsNewShown({ status: existing, p: { ...written, _status: "PROPOSED, pending" } }), false);   // not approved
+  assert.equal(whatsNewShown({ status: existing, p: { ...written, in_app: { whats_new_streaks: "x" } }, preview: true }), false);   // needs the dismiss label too
+});
+
+test("unsubscribe landing page: static, noindex, posts to fe-unsubscribe, uses the pack text; the service worker leaves it alone", () => {
+  const html = readFileSync(new URL("../../unsubscribe/index.html", import.meta.url), "utf8");
+  assert.match(html, /noindex/); assert.match(html, /functions\/v1\/fe-unsubscribe/); assert.match(html, /unsubscribe_done/); assert.match(html, /method="post"/);
+  assert.doesNotMatch(html, /[\u2013\u2014]/);
+  for (const p of [EN_PACK, ES_PACK]) assert.ok(p.in_app.unsubscribe_done.length > 100);
+  assert.match(readFileSync(new URL("../../sw.js", import.meta.url), "utf8"), /denylist:\[\/\^\\\/unsubscribe\\\/\/\]/);
 });
