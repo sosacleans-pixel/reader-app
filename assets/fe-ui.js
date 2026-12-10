@@ -9,6 +9,9 @@ import { styles } from "./fe-card.js";
 import { S, slot, pack } from "./fe-strings.js";
 import { isApproved, text } from "./fe-copy.js";
 
+const PRIVACY_URL = "https://achallengetomove.com/privacy/";
+/** Turns the words "Privacy Policy" (EN) or "Política de privacidad" (ES) in already-escaped text into a link to the privacy policy (Attorney MF-5). */
+export const linkPrivacy = (html) => String(html).replace(/(Privacy Policy|Política de privacidad)/, `<a href="${PRIVACY_URL}" target="_blank" rel="noopener" style="color:#FFC700">$1</a>`);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const CSS = `.fe-set{background:#000;color:#fff;border-top:4px solid #FFC700;border-radius:18px;padding:18px;font-family:Lato,system-ui,sans-serif;max-width:480px;margin:0 auto;box-sizing:border-box}
 .fe-set h2{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:24px;text-transform:uppercase;color:#FFC700;margin:6px 0 10px}
@@ -42,7 +45,7 @@ export function settingsHtml({ status, doneDays = 0, perm = "default", msg = "",
       : `<span class="fe-pill" data-fe="push-state">${s("pill_off")}</span><p>${s("push_after_first")}</p><button class="fe-btn" type="button" disabled data-fe="push-on">${s("push_on_btn")}</button>`}</div>`;
   const emailBlock = legacy ? "" : `<div class="fe-sec" data-fe="email"><h3>${s("email_title")}</h3>
     <label class="fe-chk"><input type="checkbox" data-fe="email-opt" ${p.email_opt_in ? "checked" : ""}><span>${s("email_checkbox")}</span></label>
-    <p>${s("email_explainer")}</p></div>`;
+    <p>${linkPrivacy(s("email_explainer"))}</p></div>`;
   return `<div class="fe-set" lang="${lang}"><span class="fe-tag">Preview: streak engine</span><h2>${s("settings_title")}</h2>${timing}${pushBlock}${emailBlock}<div class="fe-msg" data-fe="msg" role="status">${esc(msg)}</div></div>`;
 }
 
@@ -82,7 +85,7 @@ export function mountPushAsk(el, ctx) {
   const { status, doneDays, perm, dismissedAt } = ctx;
   const legacy = !!status?.legacy_slot;
   if (!status?.enabled || legacy || !shouldAskPush({ doneDays, permission: perm, prefs: status.prefs, dismissedAt })) { el.innerHTML = ""; return false; }
-  el.innerHTML = `<div class="fe-ask" data-fe="ask"><span class="fe-tag">Preview</span><p style="margin:0 0 8px">${esc(S(ctx.lang || "en", "ask_card"))}</p>
+  el.innerHTML = `<div class="fe-ask" data-fe="ask"><span class="fe-tag">Preview</span><p style="margin:0 0 8px">${linkPrivacy(esc(S(ctx.lang || "en", "ask_card")))}</p>
     <button class="fe-btn" type="button" data-fe="ask-yes">${esc(S(ctx.lang || "en", "ask_yes"))}</button><button class="fe-btn alt" type="button" data-fe="ask-no">${esc(S(ctx.lang || "en", "ask_no"))}</button><div class="fe-msg" data-fe="ask-msg" role="status"></div></div>`;
   el.onclick = async (e) => {
     const d = e.target?.dataset?.fe;
@@ -92,22 +95,22 @@ export function mountPushAsk(el, ctx) {
   return true;
 }
 
-/** "What's new" for EXISTING 22-Day users (Salim, Dec 9 2026, decision 5): a one-time, dismissible note about the new streak card and reminders.
- * It shows NOTHING until Coach Fit writes the two strings in_app.whats_new_streaks and in_app.whats_new_dismiss (EN and ES) and Attorney approves the pack.
- * Existing user = the engine is on and they have no access window (no run, or a run with no end date). New buyers with a window never see it.
- * ctx.preview = true skips only the "pack approved" check (previews and tests). */
-export function whatsNewShown({ status, lang = "en", seen = false, preview = false, p = pack(lang) }) {
+/** One-time notice before the first upload (Attorney, pre-launch review M2; Salim decision 5). Everyone sees it once, existing 22-Day users and
+ * people who sign up later. The text is in the packs as in_app.streak_notice (EN and ES) with the "Got it" / "Entendido" button
+ * in_app.streak_notice_ok. It shows only when the engine is on for the app, once, and the first sync waits until it has been shown (it does not wait for a tap).
+ * ctx.preview = true skips only the "pack approved" check (this whole screen is behind ?fe=1 today). */
+export function streakNoticeShown({ status, lang = "en", seen = false, preview = false, p = pack(lang) }) {
   if (seen || !status?.enabled) return false;
-  if (status.run && status.run.window_end) return false;
   if (!preview && !isApproved(p)) return false;
-  return !!text(p, "in_app", "whats_new_streaks") && !!text(p, "in_app", "whats_new_dismiss");
+  return !!text(p, "in_app", "streak_notice") && !!text(p, "in_app", "streak_notice_ok");
 }
-export function mountWhatsNew(el, ctx) {
+export function mountStreakNotice(el, ctx) {
   css();
   const lang = ctx.lang || "en";
   const p = ctx.pack || pack(lang);
-  if (!whatsNewShown({ status: ctx.status, lang, seen: !!ctx.seen, preview: !!ctx.preview, p })) { el.innerHTML = ""; return false; }
-  el.innerHTML = `<div class="fe-ask" data-fe="whats-new"><p style="margin:0 0 8px">${esc(text(p, "in_app", "whats_new_streaks"))}</p><button class="fe-btn" type="button" data-fe="whats-new-ok">${esc(text(p, "in_app", "whats_new_dismiss"))}</button></div>`;
-  el.onclick = (e) => { if (e.target?.dataset?.fe === "whats-new-ok") { ctx.onSeen?.(Date.now()); el.innerHTML = ""; } };
+  if (!streakNoticeShown({ status: ctx.status, lang, seen: !!ctx.seen, preview: !!ctx.preview, p })) { el.innerHTML = ""; return false; }
+  el.innerHTML = `<div class="fe-ask" data-fe="streak-notice"><p style="margin:0 0 8px">${linkPrivacy(esc(text(p, "in_app", "streak_notice")))}</p><button class="fe-btn" type="button" data-fe="streak-notice-ok">${esc(text(p, "in_app", "streak_notice_ok"))}</button></div>`;
+  ctx.onShown?.(Date.now());   // the card is on screen: the caller may now let the first sync run
+  el.onclick = (e) => { if (e.target?.dataset?.fe === "streak-notice-ok") el.innerHTML = ""; };
   return true;
 }

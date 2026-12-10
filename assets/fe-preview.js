@@ -4,7 +4,7 @@
 import { render } from "./fe-card.js";
 import { createApi, readSession } from "./fe-api.js";
 import { collectDays, syncDays } from "./fe-sync.js";
-import { mountSettings, mountPushAsk, mountWhatsNew } from "./fe-ui.js";
+import { mountSettings, mountPushAsk, mountStreakNotice } from "./fe-ui.js";
 import { detectLang, S } from "./fe-strings.js";
 if (new URLSearchParams(location.search).get("fe") === "1") {
   const lang = detectLang();
@@ -18,9 +18,11 @@ if (new URLSearchParams(location.search).get("fe") === "1") {
   render(host.querySelector("#fe-card"), { activities: days.map((d) => ({ date: d.date, kind: "done" })), today, lang });
   const perm = () => (window.Notification ? Notification.permission : "denied");
   (async () => {
+    // Attorney M2: show the one-time notice BEFORE the first upload. The sync below runs only after the card is on screen (it does not wait for a tap).
+    const first = await api.status();
+    mountStreakNotice(host.querySelector("#fe-new"), { status: first.ok ? first.data : null, lang, preview: true, seen: !!localStorage.getItem("actm.fe.noticeSeen"), onShown: (t) => localStorage.setItem("actm.fe.noticeSeen", String(t)) });
     const r = await syncDays(api, localStorage);
     if (r.status?.enabled && (r.status.prefs?.lang ?? "en") !== lang) await api.savePrefs({ lang });
-    mountWhatsNew(host.querySelector("#fe-new"), { status: r.status, lang, seen: !!localStorage.getItem("actm.fe.whatsNewSeen"), onSeen: (t) => localStorage.setItem("actm.fe.whatsNewSeen", String(t)) });
     const dismissedAt = Number(localStorage.getItem("actm.fe.askDismissed")) || 0;
     mountPushAsk(host.querySelector("#fe-ask"), { status: r.status, doneDays: days.length, perm: perm(), dismissedAt, api, lang, onDismiss: (t) => localStorage.setItem("actm.fe.askDismissed", String(t)) });
   })();

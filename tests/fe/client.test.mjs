@@ -4,7 +4,7 @@ import test from "node:test"; import assert from "node:assert/strict"; import { 
 import { createApi, readSession } from "../../assets/fe-api.js";
 import { collectDays, syncDays } from "../../assets/fe-sync.js";
 import { shouldAskPush, askPush } from "../../assets/fe-push.js";
-import { settingsHtml, whatsNewShown } from "../../assets/fe-ui.js";
+import { settingsHtml, streakNoticeShown, linkPrivacy } from "../../assets/fe-ui.js";
 import { readFileSync } from "node:fs";
 import EN_PACK from "../../assets/fe-copy.en.json" with { type: "json" };
 import ES_PACK from "../../assets/fe-copy.es.json" with { type: "json" };
@@ -117,18 +117,29 @@ test("REAL DB: clients cannot write prefs or runs directly", { skip: !rig && "lo
   assert.equal((await rest("http://127.0.0.1:3199/rest/v1/fe_runs", { method: "POST", headers: h, body: JSON.stringify({ user_id: U(3), app_id: "22-day" }) })).ok, false);
 });
 
-test("What's new for existing users: shows nothing until Coach Fit writes both strings and Attorney approves; never for people with a window; once", () => {
-  const existing = { enabled: true, run: null }, openEnded = { enabled: true, run: { window_end: null } }, newBuyer = { enabled: true, run: { window_end: "2028-01-14" } };
-  const written = { _status: "APPROVED by Attorney", in_app: { whats_new_streaks: "Sample note.", whats_new_dismiss: "Got it" } };
-  assert.equal(whatsNewShown({ status: existing, preview: true }), false);               // today: the packs have no whats_new keys
-  assert.equal(whatsNewShown({ status: existing, lang: "es", preview: true }), false);
-  assert.equal(whatsNewShown({ status: existing, p: written }), true);
-  assert.equal(whatsNewShown({ status: openEnded, p: written }), true);
-  assert.equal(whatsNewShown({ status: newBuyer, p: written }), false);                  // has a window: a new buyer
-  assert.equal(whatsNewShown({ status: existing, p: written, seen: true }), false);      // dismissed once
-  assert.equal(whatsNewShown({ status: { enabled: false }, p: written }), false);        // engine off
-  assert.equal(whatsNewShown({ status: existing, p: { ...written, _status: "PROPOSED, pending" } }), false);   // not approved
-  assert.equal(whatsNewShown({ status: existing, p: { ...written, in_app: { whats_new_streaks: "x" } }, preview: true }), false);   // needs the dismiss label too
+test("one-time streak notice (Attorney M2): shown once, to everyone, only when the engine is on, and before the first upload; the text is Attorney's EN and ES", () => {
+  const on = { enabled: true, run: null }, newBuyer = { enabled: true, run: { window_end: "2028-01-14" } };
+  for (const lang of ["en", "es"]) {
+    assert.equal(streakNoticeShown({ status: on, lang, preview: true }), true);
+    assert.equal(streakNoticeShown({ status: newBuyer, lang, preview: true }), true);          // people who sign up later see it too
+    assert.equal(streakNoticeShown({ status: on, lang, preview: true, seen: true }), false);   // once
+    assert.equal(streakNoticeShown({ status: { enabled: false }, lang, preview: true }), false);   // engine off: nothing is saved, so nothing to announce
+    assert.equal(streakNoticeShown({ status: null, lang, preview: true }), false);
+    assert.equal(streakNoticeShown({ status: on, lang }), false);                              // pack still PROPOSED: not for live use
+  }
+  assert.equal(EN_PACK.in_app.streak_notice, "New: your streak. We now save the days you complete, and the time you finished each workout, with your account, so your streak works on any device. Your notes, photos and other entries stay on your device. See our Privacy Policy.");
+  assert.equal(ES_PACK.in_app.streak_notice, "Novedad: tu racha. Ahora guardamos con tu cuenta los días que completas y la hora en que terminaste cada entrenamiento, para que tu racha funcione en cualquier dispositivo. Tus notas, fotos y otras anotaciones se quedan en tu dispositivo. Consulta nuestra Política de privacidad.");
+  assert.equal(EN_PACK.in_app.streak_notice_ok, "Got it"); assert.equal(ES_PACK.in_app.streak_notice_ok, "Entendido");
+});
+
+test("the first sync waits for the notice: fe-preview.js shows it before it syncs, and 'Privacy Policy' links to the privacy policy", () => {
+  const src = readFileSync(new URL("../../assets/fe-preview.js", import.meta.url), "utf8");
+  assert.ok(src.indexOf("mountStreakNotice(host") < src.indexOf("await syncDays("), "notice before sync");
+  assert.match(linkPrivacy("See our Privacy Policy."), /<a href="https:\/\/achallengetomove\.com\/privacy\/"[^>]*>Privacy Policy<\/a>/);
+  assert.match(linkPrivacy("Consulta nuestra Política de privacidad."), /href="https:\/\/achallengetomove\.com\/privacy\/"[^>]*>Política de privacidad<\/a>/);
+  // the opt-in cards link it too
+  const set = settingsHtml({ status: { enabled: true, push_channel: true, email_channel: true, legacy_slot: null, run: null, prefs: { timing_mode: "adaptive", push_opt_in: false, email_opt_in: false } }, doneDays: 2, lang: "en" });
+  assert.match(set, /href="https:\/\/achallengetomove\.com\/privacy\/"/);
 });
 
 test("unsubscribe landing page: static, noindex, posts to fe-unsubscribe, uses the pack text; the service worker leaves it alone", () => {
