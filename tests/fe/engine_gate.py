@@ -17,7 +17,7 @@ INIT = """() => {
   const d = new Date(Date.now() - 3600000); const c = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   localStorage.setItem('actm.logs.preview', JSON.stringify([{ day: 1, calendarDate: c, completedAt: d.toISOString() }]));
 }"""
-def run(b, *, query="", flag=True, signed=True, approve=False):
+def run(b, *, query="", flag=True, signed=True, approve=True):
     ctx = b.new_context(viewport={"width": 390, "height": 844}); p = ctx.new_page(); log = []
     def sb(r):
         path = r.request.url.split("supabase.co/")[-1].replace("rest/v1/", "")
@@ -27,9 +27,9 @@ def run(b, *, query="", flag=True, signed=True, approve=False):
         if path.startswith("rpc/fe_save_prefs"): return r.fulfill(json={})
         return r.abort()
     p.route("**/*supabase.co/**", sb)
-    if approve:
+    if not approve:   # simulate a pack that is NOT approved (the shipped packs are approved since Dec 9 2026)
         def cp(r):
-            j = r.fetch().json(); j["_status"] = "approved"; r.fulfill(json=j)
+            j = r.fetch().json(); j["_status"] = "PROPOSED by Coach Fit. Pending Attorney review."; r.fulfill(json=j)
         p.route("**/assets/fe-copy.*.json", cp)
     p.add_init_script("(" + INIT.replace("%SIGNED%", "true" if signed else "false") + ")()")
     p.goto(f"{BASE}/{query}"); p.wait_for_timeout(2500)
@@ -47,7 +47,7 @@ try:
         check("flag OFF, no ?fe=1: only the status check is sent", r["status_calls"] == 1)
         r = run(b, flag=True, signed=False); print("flag n/a, signed out:", r)
         check("signed out, no ?fe=1: no engine UI, no engine calls", r["ui"] == 0 and r["status_calls"] == 0 and r["uploads"] == 0)
-        r = run(b, flag=True, approve=True); print("flag on, pack approved:", r)
+        r = run(b, flag=True, approve=True); print("flag on, pack approved (as shipped):", r)
         check("flag ON, no ?fe=1: engine UI shown", r["ui"] == 1)
         check("flag ON, no ?fe=1: notice card shown first and recorded", r["card"] == 1 and r["seen"])
         check("flag ON, no ?fe=1: upload after the notice", r["uploads"] == 1)

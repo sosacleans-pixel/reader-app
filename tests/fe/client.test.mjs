@@ -126,7 +126,8 @@ test("one-time streak notice (Attorney M2): shown once, to everyone, only when t
     assert.equal(streakNoticeShown({ status: on, lang, preview: true, seen: true }), false);   // once
     assert.equal(streakNoticeShown({ status: { enabled: false }, lang, preview: true }), false);   // engine off: nothing is saved, so nothing to announce
     assert.equal(streakNoticeShown({ status: null, lang, preview: true }), false);
-    assert.equal(streakNoticeShown({ status: on, lang }), false);                              // pack still PROPOSED: not for live use
+    assert.equal(streakNoticeShown({ status: on, lang }), true);                               // pack approved Dec 9 2026: live use allowed
+    assert.equal(streakNoticeShown({ status: on, lang, p: { ...(lang === "es" ? ES_PACK : EN_PACK), _status: "PROPOSED by Coach Fit. Pending Attorney review." } }), false);   // a proposed pack is not for live use
   }
   assert.equal(EN_PACK.in_app.streak_notice, "New: your streak. We now save the days you complete, and the time you finished each workout, with your account, so your streak works on any device. Your notes, photos and other entries stay on your device. See our Privacy Policy.");
   assert.equal(ES_PACK.in_app.streak_notice, "Novedad: tu racha. Ahora guardamos con tu cuenta los días que completas y la hora en que terminaste cada entrenamiento, para que tu racha funcione en cualquier dispositivo. Tus notas, fotos y otras anotaciones se quedan en tu dispositivo. Consulta nuestra Política de privacidad.");
