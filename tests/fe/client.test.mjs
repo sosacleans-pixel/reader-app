@@ -176,6 +176,14 @@ test("unsubscribe landing page: static, noindex, posts to fe-unsubscribe, uses t
   assert.match(readFileSync(new URL("../../sw.js", import.meta.url), "utf8"), /denylist:\[\/\^\\\/unsubscribe\\\/\/\]/);
 });
 
+test("live mode needs an approved pack: fe-preview.js returns right after choosing the mode when the pack is not approved (Attorney should-fix)", () => {
+  const src = readFileSync(new URL("../../assets/fe-preview.js", import.meta.url), "utf8");
+  const a = src.indexOf("const mode = engineUiMode("), b = src.indexOf('if (mode === "live" && !isApproved(pack(detectLang()))) return;'), c = src.indexOf("boot(api, mode");
+  assert.ok(a > 0 && a < b && b < c);
+  assert.match(src, /import \{ isApproved \} from "\.\/fe-copy\.js";/);
+  assert.match(src, /import \{ detectLang, S, pack \} from "\.\/fe-strings\.js";/);
+});
+
 test("engine UI gate: ?fe=1 is a preview override; without it the UI shows only when the server engine flag is on", () => {
   assert.equal(engineUiMode({ previewParam: true, status: null }), "preview");
   assert.equal(engineUiMode({ previewParam: true, status: { ok: true, data: { enabled: false } } }), "preview");

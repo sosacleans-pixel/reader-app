@@ -9,7 +9,8 @@ import { render } from "./fe-card.js";
 import { createApi, readSession } from "./fe-api.js";
 import { collectDays, syncDays } from "./fe-sync.js";
 import { mountSettings, mountPushAsk, mountStreakNotice } from "./fe-ui.js";
-import { detectLang, S } from "./fe-strings.js";
+import { detectLang, S, pack } from "./fe-strings.js";
+import { isApproved } from "./fe-copy.js";
 
 /** Decide whether the engine UI is shown. previewParam = the URL has ?fe=1. status = result of api.status(). */
 export function engineUiMode({ previewParam = false, status = null } = {}) {
@@ -24,6 +25,7 @@ if (typeof document !== "undefined" && typeof location !== "undefined") (async (
   // Without ?fe=1, ask the server first. Signed out returns early inside the API with no network call.
   const first = previewParam ? null : await api.status();
   const mode = engineUiMode({ previewParam, status: first });
+  if (mode === "live" && !isApproved(pack(detectLang()))) return;
   if (mode === "off") return;
   boot(api, mode, first);
 })();

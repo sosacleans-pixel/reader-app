@@ -53,7 +53,7 @@ try:
         check("flag ON, no ?fe=1: upload after the notice", r["uploads"] == 1)
         check("flag ON, live: no 'Preview' tag visible", r["tags_visible"] == 0)
         r = run(b, flag=True, approve=False); print("flag on, pack PROPOSED:", r)
-        check("flag ON, pack still PROPOSED: notice not shown, so no upload (copy gate)", r["card"] == 0 and not r["seen"] and r["uploads"] == 0)
+        check("flag ON, pack still PROPOSED: no engine UI at all, no notice, no upload (Attorney should-fix)", r["ui"] == 0 and r["card"] == 0 and not r["seen"] and r["uploads"] == 0)
         r = run(b, query="?fe=1", flag=False); print("preview override, flag off:", r)
         check("?fe=1 preview override: panel shown even with the flag off, no upload", r["ui"] == 1 and r["uploads"] == 0 and r["tags_visible"] >= 1)
         r = run(b, query="?fe=1", flag=True); print("preview override, flag on:", r)
