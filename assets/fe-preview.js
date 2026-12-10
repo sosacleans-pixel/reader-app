@@ -21,6 +21,7 @@ if (new URLSearchParams(location.search).get("fe") === "1") {
     // Attorney M2: show the one-time notice BEFORE the first upload. The sync below runs only after the card is on screen (it does not wait for a tap).
     const first = await api.status();
     mountStreakNotice(host.querySelector("#fe-new"), { status: first.ok ? first.data : null, lang, preview: true, seen: !!localStorage.getItem("actm.fe.noticeSeen"), onShown: (t) => localStorage.setItem("actm.fe.noticeSeen", String(t)) });
+    if (!localStorage.getItem("actm.fe.noticeSeen")) return;   // Attorney M2: no card on screen yet, so no upload
     const r = await syncDays(api, localStorage);
     if (r.status?.enabled && (r.status.prefs?.lang ?? "en") !== lang) await api.savePrefs({ lang });
     const dismissedAt = Number(localStorage.getItem("actm.fe.askDismissed")) || 0;

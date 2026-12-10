@@ -19,9 +19,16 @@ export function collectDays(storage, nowMs = Date.now()) {
   return [...byDate.values()].map(({ date, completedAt }) => ({ date, completedAt })).sort((a, b) => a.date.localeCompare(b.date));
 }
 
+export const NOTICE_SEEN_KEY = "actm.fe.noticeSeen";
+/** Attorney re-check R2: no upload unless the one-time streak notice has been on screen (shown, not tapped). Lives here, in
+ * syncDays itself, so every caller is covered: the ?fe=1 preview and any later production wiring that leaves ?fe=1. */
+export const noticeSeen = (storage) => !!storage.getItem(NOTICE_SEEN_KEY);
+
 export async function syncDays(api, storage, nowMs = Date.now()) {
   const status = await api.status();
   if (!status.ok || !status.data?.enabled) return { skipped: true, reason: status.ok ? "engine_off" : status.reason || "error", status: status.data ?? null };
+  // Engine on: nothing is uploaded until the one-time streak notice has been on screen.
+  if (!noticeSeen(storage)) return { skipped: true, reason: "notice_not_shown", status: status.data };
   let done = []; try { done = JSON.parse(storage.getItem(KEY)) || []; } catch { /* ignore */ }
   const todo = collectDays(storage, nowMs).filter((d) => !done.includes(d.date));
   const r = await api.recordDays(todo);

@@ -25,7 +25,7 @@ a{color:#FFC700}
   var q = new URLSearchParams(location.search);
   var lang = q.get("lang") === "es" ? "es" : q.get("lang") === "en" ? "en" : (String(navigator.language || "").toLowerCase().indexOf("es") === 0 ? "es" : "en");
   document.documentElement.lang = lang;
-  // Copy not written yet (owed to Coach Fit): shown in English until the pack has the key, never invented in Spanish.
+  // Used only if the pack cannot be loaded. The packs now hold unsubscribe_button and unsubscribe_error in EN and ES (INTERIM Spanish, Attorney re-check R5, Dec 9 2026; Coach Fit may improve them).
   var FALLBACK = {
     unsubscribe_button: "Unsubscribe",
     unsubscribe_error: "We could not finish that. Email coachsalimheyaime@gmail.com and we will unsubscribe you."

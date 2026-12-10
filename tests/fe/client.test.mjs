@@ -4,7 +4,7 @@ import test from "node:test"; import assert from "node:assert/strict"; import { 
 import { createApi, readSession } from "../../assets/fe-api.js";
 import { collectDays, syncDays } from "../../assets/fe-sync.js";
 import { shouldAskPush, askPush } from "../../assets/fe-push.js";
-import { settingsHtml, streakNoticeShown, linkPrivacy } from "../../assets/fe-ui.js";
+import { settingsHtml, streakNoticeShown, linkPrivacy, mountStreakNotice } from "../../assets/fe-ui.js";
 import { readFileSync } from "node:fs";
 import EN_PACK from "../../assets/fe-copy.en.json" with { type: "json" };
 import ES_PACK from "../../assets/fe-copy.es.json" with { type: "json" };
@@ -22,7 +22,7 @@ test("collectDays keeps the first session of each day, drops bad dates, and null
 test("syncDays: engine off sends nothing; on sends each day once and remembers it", async () => {
   const calls = []; let enabled = false;
   const api = { status: async () => ({ ok: true, data: { enabled } }), recordDays: async (d) => { calls.push(d); return { ok: true, saved: d.map((x) => x.date) }; } };
-  const s = store({ "actm.logs.a": JSON.stringify([{ calendarDate: "2027-01-05", completedAt: "2027-01-05T13:00:00Z" }]) });
+  const s = store({ "actm.fe.noticeSeen": "1", "actm.logs.a": JSON.stringify([{ calendarDate: "2027-01-05", completedAt: "2027-01-05T13:00:00Z" }]) });
   assert.equal((await syncDays(api, s, NOW)).reason, "engine_off"); assert.equal(calls.length, 0);
   enabled = true; assert.equal((await syncDays(api, s, NOW)).sent, 1); assert.equal((await syncDays(api, s, NOW)).sent, 0); assert.equal(calls.length, 2); assert.equal(calls[1].length, 0);
 });
@@ -89,7 +89,7 @@ test("REAL DB: new user day records, 12-month run, adaptive default, opt-ins off
   const now = Date.now(); const today = new Date(now).toISOString().slice(0, 10); const yday = addDays(today, -1); const t1 = new Date(now - 26 * 3600000).toISOString();
   sql("update public.fe_app_config set engine_enabled=true, push_enabled=true, email_enabled=true where app_id='22-day'");
   sql("select public.fe_grant_run('" + U(3) + "','22-day','new',date '" + today + "','cs_client_3')");
-  const api = asUser(3); const s = store({ "actm.logs.a": JSON.stringify([{ calendarDate: yday, completedAt: t1 }, { calendarDate: today, completedAt: "2999-01-01T00:00:00Z" }]) });
+  const api = asUser(3); const s = store({ "actm.fe.noticeSeen": "1", "actm.logs.a": JSON.stringify([{ calendarDate: yday, completedAt: t1 }, { calendarDate: today, completedAt: "2999-01-01T00:00:00Z" }]) });
   const st = (await api.status()).data; assert.equal(st.enabled, true); assert.equal(st.legacy_slot, null); assert.equal(st.run.window_end, addMonthsMinusDay(today, 12));
   const r = await syncDays(api, s, now); assert.equal(r.sent, 2, JSON.stringify(r));
   assert.equal(sql("select count(*) from public.fe_activity where user_id='" + U(3) + "' and activity_date='" + yday + "'"), "1");
@@ -140,6 +140,31 @@ test("the first sync waits for the notice: fe-preview.js shows it before it sync
   // the opt-in cards link it too
   const set = settingsHtml({ status: { enabled: true, push_channel: true, email_channel: true, legacy_slot: null, run: null, prefs: { timing_mode: "adaptive", push_opt_in: false, email_opt_in: false } }, doneDays: 2, lang: "en" });
   assert.match(set, /href="https:\/\/achallengetomove\.com\/privacy\/"/);
+});
+
+test("Attorney R2: with the engine on, no upload runs unless the streak notice was on screen (syncDays itself checks, so ?fe=1 and production are both covered)", async () => {
+  const calls = []; const api = { status: async () => ({ ok: true, data: { enabled: true } }), recordDays: async (d) => { calls.push(d); return { ok: true, saved: d.map((x) => x.date) }; } };
+  const logs = { "actm.logs.a": JSON.stringify([{ calendarDate: "2027-01-05", completedAt: "2027-01-05T13:00:00Z" }]) };
+  const notShown = store(logs);
+  assert.equal((await syncDays(api, notShown, NOW)).reason, "notice_not_shown"); assert.equal(calls.length, 0);
+  // the card did not render: empty notice text, so onShown never ran and nothing was stored
+  const el = { innerHTML: "" };
+  globalThis.document ??= { getElementById: () => ({}), createElement: () => ({}), head: { appendChild() {} } };   // only for the style tag mountStreakNotice adds
+  const empty = { _status: "approved", in_app: { streak_notice: "", streak_notice_ok: "Got it" } };
+  assert.equal(mountStreakNotice(el, { status: { enabled: true }, pack: empty, onShown: (t) => notShown.setItem("actm.fe.noticeSeen", String(t)) }), false);
+  assert.equal(notShown.getItem("actm.fe.noticeSeen"), null);
+  assert.equal((await syncDays(api, notShown, NOW)).reason, "notice_not_shown"); assert.equal(calls.length, 0);
+  // engine off: the card is not shown (nothing is saved), and sync still reports engine_off
+  assert.equal((await syncDays({ ...api, status: async () => ({ ok: true, data: { enabled: false } }) }, notShown, NOW)).reason, "engine_off");
+  // the card rendered: onShown stores the key, and the upload may run
+  const full = { _status: "PROPOSED", in_app: { streak_notice: EN_PACK.in_app.streak_notice, streak_notice_ok: "Got it" } };
+  assert.equal(mountStreakNotice(el, { status: { enabled: true }, preview: true, pack: full, onShown: (t) => notShown.setItem("actm.fe.noticeSeen", String(t)) }), true);
+  assert.ok(notShown.getItem("actm.fe.noticeSeen"));
+  assert.equal((await syncDays(api, notShown, NOW)).sent, 1); assert.equal(calls.length, 1);
+  // preview guard in fe-preview.js sits between the mount and the sync
+  const src = readFileSync(new URL("../../assets/fe-preview.js", import.meta.url), "utf8");
+  const a = src.indexOf("mountStreakNotice(host"), b = src.indexOf('if (!localStorage.getItem("actm.fe.noticeSeen")) return;'), c = src.indexOf("await syncDays(");
+  assert.ok(a > 0 && a < b && b < c);
 });
 
 test("unsubscribe landing page: static, noindex, posts to fe-unsubscribe, uses the pack text; the service worker leaves it alone", () => {
