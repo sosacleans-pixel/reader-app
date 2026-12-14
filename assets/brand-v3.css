@@ -1,0 +1,62 @@
+/* 22/7 (22-Day / 7-Minute Workout Challenge), brand v3 "Onyx and Gold". Loaded after the app stylesheet, so it only changes colors, fonts and the header mark.
+   Fonts are served from this site (no request to Google Fonts): Big Shoulders and Inter, SIL Open Font License 1.1.
+   Anton and Lato stay in the app stylesheet because the shared reminder cards still draw with them. */
+@font-face { font-family: "Big Shoulders"; font-style: normal; font-weight: 800; font-display: swap; src: url("/assets/big-shoulders-800-latin.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 400 800; font-display: swap; src: url("/assets/inter-var-latin.woff2") format("woff2"); }
+
+:root {
+  --v3-bg: #0B0A08; --v3-surface: #1A1813; --v3-ink: #F6F1E6; --v3-muted: #B9B1A1;
+  --v3-accent: #F5B800; --v3-on-accent: #0B0A08; --v3-deep: #6E5200; --v3-hi: #FFE58C;
+  --color-yellow: #F5B800;
+  --color-charcoal: #1A1813;
+  --color-cream: #0B0A08;
+  --color-paper: #1A1813;
+  --color-muted: #B9B1A1;
+  --color-line: #3A3428;
+  --color-rust: #FFE58C;
+  --font-anton: "Big Shoulders", "Arial Narrow", sans-serif;
+  --font-lato: "Inter", "Helvetica Neue", sans-serif;
+}
+html, body { background: var(--v3-bg); color: var(--v3-ink); }
+body { font-family: "Inter", "Helvetica Neue", sans-serif; }
+
+/* Dark surfaces: the old light text colors on cream become light text on onyx. */
+.text-charcoal, .hover\:text-charcoal:hover { color: var(--v3-ink); }
+.bg-charcoal { background-color: #000000; }
+.bg-white, .hover\:bg-white:hover { background-color: var(--v3-surface); }
+.text-white { color: #FFFFFF; }
+.bg-cream, .hover\:bg-cream:hover { background-color: var(--v3-bg); }
+header.bg-charcoal { background-color: #000000; }
+input, textarea, select { color: var(--v3-ink); }
+.bg-paper input, .bg-paper textarea { background-color: #12100C; border-color: #3A3428; }
+a { text-decoration-color: var(--v3-accent); }
+
+/* Header: display face and the 22/7 mark. */
+.actm-topbar-hero { font-family: "Big Shoulders", "Arial Narrow", sans-serif; font-weight: 800; letter-spacing: 0.01em; color: var(--v3-accent); }
+.actm-topbar-sub, .actm-topbar-tag, .actm-topbar-nav { font-family: "Inter", "Helvetica Neue", sans-serif; }
+.actm-topbar-brand::before {
+  content: ""; display: block; width: 64px; height: 64px; margin: 0 0 0.75rem;
+  background: url("/icons/icon.svg") center / contain no-repeat;
+}
+h1, h2, h3 { font-family: "Big Shoulders", "Arial Narrow", sans-serif; }
+.font-anton { font-weight: 800; }
+
+/* Health and safety acknowledgement and book-code gate: same wording, brand colors only. */
+.hs-ack-card { background: var(--v3-surface) !important; color: var(--v3-ink) !important; }
+.hs-ack-card h2, .hs-ack-card h3, .hs-ack-card p, .hs-ack-card a, .hs-ack-label, .hs-ack-sentence, .hs-ack-card .hs-ack-lang { color: var(--v3-ink) !important; }
+.hs-ack-card h2, .hs-ack-card h3 { font-family: "Big Shoulders", "Arial Narrow", sans-serif !important; font-weight: 800 !important; }
+.hs-ack-card, .hs-ack-card * { font-family: "Inter", system-ui, sans-serif; }
+.hs-ack-go { background: var(--v3-accent) !important; color: var(--v3-on-accent) !important; }
+.hs-ack-more { border-color: #3A3428 !important; }
+#bg-gate { background: var(--v3-bg) !important; color: var(--v3-ink) !important; font-family: "Inter", system-ui, sans-serif !important; }
+#bg-gate h1 { font-family: "Big Shoulders", "Arial Narrow", sans-serif !important; font-weight: 800 !important; }
+#bg-gate .bg-tag, #bg-gate .bg-go { background: var(--v3-accent) !important; color: var(--v3-on-accent) !important; }
+#bg-gate .bg-card { background: var(--v3-surface) !important; border-color: #3A3428 !important; }
+#bg-gate input { background: #12100C !important; color: var(--v3-ink) !important; border-color: #5A5140 !important; font-family: "Inter", system-ui, sans-serif !important; }
+#bg-gate button, #bg-gate a { font-family: "Inter", system-ui, sans-serif !important; }
+#bg-gate .bg-small, #bg-gate .bg-small a { color: var(--v3-muted) !important; }
+#bg-gate a:not(.bg-go) { color: var(--v3-ink) !important; border-color: #5A5140 !important; background: transparent !important; }
+#bg-gate .bg-err { color: #FF9B7A !important; }
+.text-charcoal\/70 { color: #D8D0C0; }
+.actm-topbar-sub { color: #D8D0C0; }
+.actm-topbar-tag { color: #B9B1A1; }
