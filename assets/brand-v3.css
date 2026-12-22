@@ -60,3 +60,14 @@ h1, h2, h3 { font-family: "Big Shoulders", "Arial Narrow", sans-serif; }
 .text-charcoal\/70 { color: #D8D0C0; }
 .actm-topbar-sub { color: #D8D0C0; }
 .actm-topbar-tag { color: #B9B1A1; }
+
+/* Step 5 Bolt 3 (B3-U2): mobile tap targets at least 44 px for the SAFETY link and the sign-in and safety links. Layout and copy unchanged. */
+@media (max-width: 640px) {
+  .actm-topbar-nav { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding-top: 0; box-sizing: border-box; }
+  #actm-legal-links a, main a[href*="/health-safety"], main a[href$="/safety"] {
+    display: inline-block; box-sizing: border-box; min-height: 44px; min-width: 44px;
+    padding: 12px 4px; line-height: 20px; vertical-align: middle;
+  }
+  /* Keep the sign-in legal links clear of the fixed reminder bell (bottom right). */
+  #actm-legal-links { padding-right: 60px; }
+}
