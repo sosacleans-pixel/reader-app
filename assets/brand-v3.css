@@ -36,7 +36,7 @@ a { text-decoration-color: var(--v3-accent); }
 .actm-topbar-sub, .actm-topbar-tag, .actm-topbar-nav { font-family: "Inter", "Helvetica Neue", sans-serif; }
 .actm-topbar-brand::before {
   content: ""; display: block; width: 64px; height: 64px; margin: 0 0 0.75rem;
-  background: url("/icons/icon.svg") center / contain no-repeat;
+  background: url("/icons/icon.svg?v=logos") center / contain no-repeat;
 }
 h1, h2, h3 { font-family: "Big Shoulders", "Arial Narrow", sans-serif; }
 .font-anton { font-weight: 800; }
