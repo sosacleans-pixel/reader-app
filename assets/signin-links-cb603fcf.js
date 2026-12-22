@@ -1,10 +1,10 @@
-/* Coach Salim Heyaime LLC · 22-Day / 7-Minute Workout Challenge: Privacy, Terms and Health and safety links on the sign-in screen.
+/* Coach Salim Heyaime LLC · 22-Day / 7-Minute Workout Challenge: Privacy, Consumer health data privacy, Terms and Health and safety links on the sign-in screen.
    Adds one line under the email form on the signed-out welcome screen. The pages are the live pages on achallengetomove.com.
    No network calls, no trackers. */
 (function () {
   "use strict";
   var ID = "actm-legal-links";
-  var L = { privacy: "https://achallengetomove.com/privacy/", terms: "https://achallengetomove.com/purchase-terms/", safety: "https://achallengetomove.com/health-safety/" };
+  var L = { privacy: "https://achallengetomove.com/privacy/", chd: "https://achallengetomove.com/privacy/consumer-health-data/", terms: "https://achallengetomove.com/purchase-terms/", safety: "https://achallengetomove.com/health-safety/" };
   function a(href, text) {
     var e = document.createElement("a");
     e.href = href; e.target = "_blank"; e.rel = "noopener"; e.textContent = text;
@@ -20,7 +20,9 @@
     p.appendChild(a(L.safety, "Health and safety"));
     p.appendChild(document.createTextNode(" information. See our "));
     p.appendChild(a(L.privacy, "Privacy"));
-    p.appendChild(document.createTextNode(" page."));
+    p.appendChild(document.createTextNode(" page and our "));
+    p.appendChild(a(L.chd, "Consumer health data privacy"));
+    p.appendChild(document.createTextNode(" notice."));
     return p;
   }
   function ensure() {
