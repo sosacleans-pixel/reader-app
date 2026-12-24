@@ -71,3 +71,18 @@ h1, h2, h3 { font-family: "Big Shoulders", "Arial Narrow", sans-serif; }
   /* Keep the sign-in legal links clear of the fixed reminder bell (bottom right). */
   #actm-legal-links { padding-right: 60px; }
 }
+
+/* Home at the start of the main menu bar. Same type, color, and tap size as Safety. */
+.actm-topbar-navs {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+.actm-topbar-navs .actm-topbar-nav { grid-column: auto; }
+@media (max-width: 640px) {
+  .actm-topbar-navs { gap: 0.5rem; padding-top: 0; }
+}
